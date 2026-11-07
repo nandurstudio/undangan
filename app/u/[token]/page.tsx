@@ -133,7 +133,9 @@ export default async function InvitationPage({ params }: PageParams) {
 
   return (
     <InvitationShell>
-      <main className="min-h-screen">
+      <main
+        className="min-h-screen bg-[url(/media/bg-section.png)] bg-cover bg-top bg-no-repeat"
+      >
         {/* Hero */}
         <Section className="flex min-h-[85vh] items-center">
           <div className="text-center">
@@ -445,7 +447,7 @@ export default async function InvitationPage({ params }: PageParams) {
         </Section>
 
         {/* Footer */}
-        <footer className="bg-[url(/media/bg-section.png)] bg-cover bg-top bg-no-repeat px-4 py-10 text-center">
+        <footer className="px-4 py-10 text-center">
           <p className="text-xs text-ink/70">
             &copy; {new Date().getFullYear()} Nandur Studio. All rights
             reserved.

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Karla } from "next/font/google";
+import { Alex_Brush, Fraunces, Karla } from "next/font/google";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -11,6 +11,13 @@ const fraunces = Fraunces({
 const karla = Karla({
   subsets: ["latin"],
   variable: "--font-karla",
+  display: "swap",
+});
+
+const alexBrush = Alex_Brush({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-wedding",
   display: "swap",
 });
 
@@ -40,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${karla.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${karla.variable} ${fraunces.variable} ${alexBrush.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream text-ink">
         {children}

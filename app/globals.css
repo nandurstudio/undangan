@@ -21,6 +21,7 @@
   --radius-card: 1.25rem;
 
   --animate-fade-up: fade-up 0.8s ease-out both;
+  --animate-ticket-float: ticket-float 4.5s ease-in-out infinite;
 
   @keyframes fade-up {
     from {
@@ -32,11 +33,21 @@
       transform: translateY(0);
     }
   }
+
+  @keyframes ticket-float {
+    0%, 100% {
+      transform: translateY(0px) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-8px) rotate(0.4deg);
+    }
+  }
 }
 
 @theme inline {
   --font-sans: var(--font-karla), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-wedding: var(--font-wedding), "Alex Brush", cursive, serif;
 }
 
 :root {

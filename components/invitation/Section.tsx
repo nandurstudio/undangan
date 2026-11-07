@@ -10,13 +10,7 @@ export default function Section({
   className?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(
-        "bg-[url(/media/bg-section.png)] bg-cover bg-top bg-no-repeat px-4 py-14 sm:px-6 sm:py-16",
-        className,
-      )}
-    >
+    <section id={id} className={cn("px-4 py-14 sm:px-6 sm:py-16", className)}>
       <div className="mx-auto w-full max-w-3xl">{children}</div>
     </section>
   );
