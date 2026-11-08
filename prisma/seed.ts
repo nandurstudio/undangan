@@ -72,24 +72,115 @@ async function main() {
     orderBy: { name: "asc" },
   });
 
-  await prisma.guest.upsert({
+  const demoGuest = await prisma.guest.upsert({
     where: { token: "demo" },
     update: {
       eventId: event.id,
       sessionId: session?.id,
-      name: "Bapak/Ibu Tamu Undangan",
-      department: "Contoh Departemen",
+      name: "John Doe",
+      department: "SHP PLant Digitalization",
       invitedCount: 2,
     },
     create: {
       eventId: event.id,
       sessionId: session?.id,
       token: "demo",
-      name: "Bapak/Ibu Tamu Undangan",
-      department: "Contoh Departemen",
+      name: "John Doe",
+      department: "SHP PLant Digitalization",
       invitedCount: 2,
     },
   });
+
+  // Simulasi dummy chat dengan beberapa kondisi: HADIR, TIDAK_HADIR, DIWAKILKAN
+  const dummyGuests = [
+    {
+      token: "demo-guest-1",
+      name: "Jane Smith",
+      department: "Quality Assurance",
+      attendance: "HADIR" as const,
+      guestCount: 2,
+      wish: "Selamat atas terselenggaranya RAT 2026! Semoga Koperasi Karya Mandiri makin solid, inovatif, dan menyejahterakan seluruh anggota.",
+    },
+    {
+      token: "demo-guest-2",
+      name: "Michael Tan",
+      department: "Supply Chain & Logistics",
+      attendance: "TIDAK_HADIR" as const,
+      guestCount: 0,
+      wish: "Mohon maaf yang sebesar-besarnya belum bisa hadir langsung karena ada dinas luar kota yang mendesak. Sukses selalu untuk seluruh pengurus dan anggota!",
+    },
+    {
+      token: "demo-guest-3",
+      name: "Siti Rahmawati",
+      department: "Human Capital",
+      attendance: "DIWAKILKAN" as const,
+      guestCount: 1,
+      delegateNik: "882194",
+      wish: "Kehadiran saya diwakilkan oleh rekan satu tim (NIK: 882194). Semoga seluruh rangkaian agenda musyawarah berjalan lancar dan berkah.",
+    },
+    {
+      token: "demo-guest-4",
+      name: "Budi Santoso",
+      department: "Engineering & Maintenance",
+      attendance: "HADIR" as const,
+      guestCount: 1,
+      wish: "Siap hadir tepat waktu! Mari kita bersama-sama mewujudkan pilar Care & Growth untuk kemajuan koperasi kita.",
+    },
+  ];
+
+  // Pastikan demo guest memiliki RSVP awal
+  await prisma.rsvp.upsert({
+    where: { guestId: demoGuest.id },
+    update: {
+      attendance: "HADIR",
+      guestCount: 2,
+      wish: "Semoga sukses dan berkah untuk agenda RAT Koperasi Karya Mandiri tahun ini!",
+    },
+    create: {
+      guestId: demoGuest.id,
+      attendance: "HADIR",
+      guestCount: 2,
+      wish: "Semoga sukses dan berkah untuk agenda RAT Koperasi Karya Mandiri tahun ini!",
+    },
+  });
+
+  for (const g of dummyGuests) {
+    const guestRecord = await prisma.guest.upsert({
+      where: { token: g.token },
+      update: {
+        eventId: event.id,
+        sessionId: session?.id,
+        name: g.name,
+        department: g.department,
+        invitedCount: 2,
+      },
+      create: {
+        eventId: event.id,
+        sessionId: session?.id,
+        token: g.token,
+        name: g.name,
+        department: g.department,
+        invitedCount: 2,
+      },
+    });
+
+    await prisma.rsvp.upsert({
+      where: { guestId: guestRecord.id },
+      update: {
+        attendance: g.attendance,
+        guestCount: g.guestCount,
+        delegateNik: g.delegateNik ?? null,
+        wish: g.wish,
+      },
+      create: {
+        guestId: guestRecord.id,
+        attendance: g.attendance,
+        guestCount: g.guestCount,
+        delegateNik: g.delegateNik ?? null,
+        wish: g.wish,
+      },
+    });
+  }
 
   console.log(`Seed selesai: event "${event.title}" (${event.slug})`);
 }

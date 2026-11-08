@@ -69,7 +69,7 @@ select,
   cursor: pointer !important;
 }
 
-/* Shimmer Sweep Animation Utility */
+/* Shimmer Active & Indicator Utility */
 @keyframes shimmer-sweep {
   0% {
     transform: translateX(-100%);
@@ -79,6 +79,7 @@ select,
   }
 }
 
+/* Shimmer hanya aktif saat highlight / hover / focus / active indicator */
 .btn-shimmer {
   position: relative;
   overflow: hidden;
@@ -95,7 +96,37 @@ select,
     rgba(255, 255, 255, 0.45) 50%,
     transparent 100%
   );
-  animation: shimmer-sweep 3s ease-in-out infinite;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  opacity: 0;
+}
+
+.btn-shimmer:hover::after,
+.btn-shimmer:focus-visible::after,
+.btn-shimmer:active::after,
+.btn-shimmer.active::after {
+  opacity: 1;
+  animation: shimmer-sweep 1.2s ease-in-out infinite;
+}
+
+/* Loading skeleton & progress bar shimmer indicator */
+.shimmer-active {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.4) 50%,
+    transparent 100%
+  );
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
   pointer-events: none;
 }
 
