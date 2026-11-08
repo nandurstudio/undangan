@@ -5,6 +5,7 @@ import React, { cache } from "react";
 
 import Countdown from "@/components/invitation/Countdown";
 import GoldenSeparator from "@/components/invitation/GoldenSeparator";
+import GrammyAmbience from "@/components/invitation/GrammyAmbience";
 import HostShowcase from "@/components/invitation/HostShowcase";
 import ImageCardLightbox from "@/components/invitation/ImageCardLightbox";
 import InvitationShell from "@/components/invitation/InvitationShell";
@@ -169,6 +170,9 @@ export default async function InvitationPage({ params }: PageParams) {
           {/* Subtle noise/texture overlay */}
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.035]" />
         </div>
+
+        {/* Grammy Awards Music Instruments & Golden Orbs Ambience */}
+        <GrammyAmbience />
 
         {/* Hero Section: Replikasi 100% desain logo_rat_time.png secara dinamis */}
         <section className="snap-section relative z-10 flex h-screen h-[100dvh] flex-col items-center justify-between px-4 pt-10 pb-6 sm:pt-14 sm:pb-8 overflow-hidden">

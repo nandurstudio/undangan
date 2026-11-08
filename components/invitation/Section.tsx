@@ -52,7 +52,7 @@ export default function Section({
       {/* Top Separator (di dalam viewport snapping page) */}
       {showSeparators ? (
         <div className="w-full shrink-0">
-          <GoldenSeparator className="opacity-80" />
+          <GoldenSeparator variant="top" className="opacity-90" />
         </div>
       ) : (
         <div className="shrink-0 h-2" />
@@ -66,7 +66,7 @@ export default function Section({
       {/* Bottom Separator (di dalam viewport snapping page) */}
       {showSeparators ? (
         <div className="w-full shrink-0">
-          <GoldenSeparator className="opacity-80" />
+          <GoldenSeparator variant="bottom" className="opacity-90" />
         </div>
       ) : (
         <div className="shrink-0 h-2" />
