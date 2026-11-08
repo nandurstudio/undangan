@@ -60,6 +60,45 @@
   }
 }
 
+/* Semua elemen tombol & link otomatis memiliki cursor pointer */
+button,
+a,
+select,
+[role="button"],
+.cursor-pointer {
+  cursor: pointer !important;
+}
+
+/* Shimmer Sweep Animation Utility */
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: shimmer-sweep 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
 .animate-hero-pulse {
   animation: hero-pulse 3.5s ease-in-out infinite;
 }
@@ -113,6 +152,10 @@ html {
   .snap-section {
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+
+  .snap-footer {
+    scroll-snap-align: end;
   }
 }
 

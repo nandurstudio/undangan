@@ -84,16 +84,16 @@ export default function InvitationShell({
     };
 
     const navigateToSection = (direction: "down" | "up") => {
-      const sections = Array.from(
-        document.querySelectorAll<HTMLElement>(".snap-section")
+      const snapTargets = Array.from(
+        document.querySelectorAll<HTMLElement>(".snap-section, .snap-footer")
       );
-      if (sections.length === 0) return;
+      if (snapTargets.length === 0) return;
 
       const currentScroll = window.scrollY;
       let currentIndex = 0;
       let minDistance = Infinity;
 
-      sections.forEach((sec, idx) => {
+      snapTargets.forEach((sec, idx) => {
         const top = sec.offsetTop;
         const dist = Math.abs(top - currentScroll);
         if (dist < minDistance) {
@@ -103,13 +103,13 @@ export default function InvitationShell({
       });
 
       let targetIndex = currentIndex;
-      if (direction === "down" && currentIndex < sections.length - 1) {
+      if (direction === "down" && currentIndex < snapTargets.length - 1) {
         targetIndex = currentIndex + 1;
       } else if (direction === "up" && currentIndex > 0) {
         targetIndex = currentIndex - 1;
       }
 
-      const targetTop = sections[targetIndex].offsetTop;
+      const targetTop = snapTargets[targetIndex].offsetTop;
       smoothScrollTo(targetTop, 900);
     };
 

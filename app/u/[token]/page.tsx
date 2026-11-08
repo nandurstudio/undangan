@@ -6,6 +6,7 @@ import React, { cache } from "react";
 import Countdown from "@/components/invitation/Countdown";
 import GoldenSeparator from "@/components/invitation/GoldenSeparator";
 import GrammyAmbience from "@/components/invitation/GrammyAmbience";
+import GuestbookViewer from "@/components/invitation/GuestbookViewer";
 import HostShowcase from "@/components/invitation/HostShowcase";
 import ImageCardLightbox from "@/components/invitation/ImageCardLightbox";
 import InvitationShell from "@/components/invitation/InvitationShell";
@@ -384,48 +385,11 @@ export default async function InvitationPage({ params }: PageParams) {
             </OrnamentCard>
 
             <OrnamentCard variant="light" className="p-5 sm:p-7 backdrop-blur-md">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="font-wedding text-2xl font-bold tracking-normal text-[#917c52]">
-                  Buku Tamu
-                </h3>
-                <span className="rounded-full border border-[#c69a2f]/40 bg-[#f6ecd4] px-3.5 py-1 text-xs font-bold text-[#735118]">
-                  {guestbook.length} ucapan
-                </span>
-              </div>
-
-              <div className="mt-4 max-h-[420px] space-y-4 overflow-y-auto pr-1">
-                {guestbook.length === 0 && (
-                  <p className="text-sm text-gray-500 py-6 text-center">
-                    Belum ada ucapan. Jadilah yang pertama!
-                  </p>
-                )}
-
-                {guestbook.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-2xl border border-gray-100 bg-[#fffdfa] p-4 shadow-sm hover:border-[#c69a2f]/40 transition-colors"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-sm text-gray-900 font-bold">
-                        {item.guest.name}
-                      </strong>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                          attendanceClass[item.attendance]
-                        }`}
-                      >
-                        {attendanceLabel[item.attendance]}
-                      </span>
-                    </div>
-                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-700">
-                      {item.wish}
-                    </p>
-                    <p className="mt-2 text-[11px] font-medium text-gray-400">
-                      {shortDate(item.updatedAt)}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <GuestbookViewer
+                initialItems={guestbook.slice(0, 5)}
+                eventId={event.id}
+                totalCount={guestbook.length}
+              />
             </OrnamentCard>
           </div>
 
@@ -482,7 +446,7 @@ export default async function InvitationPage({ params }: PageParams) {
               href={calendarUrl(event)}
               target="_blank"
               rel="noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#c69a2f] bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] px-6 py-2.5 text-xs font-bold tracking-wider uppercase text-black shadow-[0_6px_20px_rgba(198,154,47,0.35)] transition-all duration-200 hover:scale-105 active:scale-95 hover:brightness-110"
+              className="btn-shimmer mt-6 inline-flex items-center gap-2 rounded-full border border-[#c69a2f] bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] px-6 py-2.5 text-xs font-bold tracking-wider uppercase text-black shadow-[0_6px_20px_rgba(198,154,47,0.35)] transition-all duration-300 hover:scale-105 active:scale-95 hover:brightness-110 cursor-pointer"
             >
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
@@ -509,10 +473,10 @@ export default async function InvitationPage({ params }: PageParams) {
               <div className="text-center">
                 <SectionTitle>Lokasi {index + 1}</SectionTitle>
 
-                <p className="mt-4 text-sm leading-relaxed text-white/90">
-                  <strong className="text-[#edd58c] text-base">{venue.name}</strong>
+                <p className="mt-4 text-sm leading-relaxed text-white/90 font-serif">
+                  <strong className="text-[#edd58c] text-base font-sans">{venue.name}</strong>
                   <br />
-                  <span className="text-white/70">{venue.address}</span>
+                  <span className="text-white/70 italic">{venue.address}</span>
                 </p>
 
                 {venue.mapsUrl && (
@@ -520,7 +484,7 @@ export default async function InvitationPage({ params }: PageParams) {
                     href={venue.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#00afef]/60 bg-[#00afef]/15 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#a7dcf3] transition hover:bg-[#00afef]/25 hover:text-white"
+                    className="btn-shimmer mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#00afef]/60 bg-[#00afef]/20 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#a7dcf3] shadow-md transition-all duration-300 hover:scale-105 hover:bg-[#00afef]/30 hover:text-white cursor-pointer"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -530,7 +494,7 @@ export default async function InvitationPage({ params }: PageParams) {
                   </a>
                 )}
 
-                <div className="mt-5 overflow-hidden rounded-3xl border border-[#c69a2f]/30 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+                <div className="mt-5 overflow-hidden rounded-3xl border-2 sm:border-[3px] border-[#c69a2f] shadow-[0_16px_50px_rgba(0,0,0,0.8),0_0_24px_rgba(198,154,47,0.3)]">
                   {venue.embedUrl ? (
                     <iframe
                       src={venue.embedUrl}
@@ -540,7 +504,7 @@ export default async function InvitationPage({ params }: PageParams) {
                       className="h-[300px] w-full border-0"
                     />
                   ) : (
-                    <div className="flex h-[200px] items-center justify-center bg-black/40 text-sm text-gray-400">
+                    <div className="flex h-[200px] items-center justify-center bg-black/40 text-sm font-serif italic text-gray-400">
                       Peta belum tersedia
                     </div>
                   )}
@@ -554,7 +518,7 @@ export default async function InvitationPage({ params }: PageParams) {
         <Section>
           <div className="text-center">
             <SectionTitle>Protokol Acara</SectionTitle>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-white/70">
+            <p className="mx-auto mt-3 max-w-lg text-sm font-serif italic leading-relaxed text-white/80">
               Demi kelancaran &amp; kenyamanan bersama, mohon mengikuti ketentuan tata tertib berikut:
             </p>
 
@@ -576,7 +540,7 @@ export default async function InvitationPage({ params }: PageParams) {
                       hasOrnament={false}
                     />
                   </div>
-                  <p className="text-sm font-medium leading-relaxed text-white/90">
+                  <p className="text-sm font-serif italic leading-relaxed text-white/95">
                     {item.text}
                   </p>
                 </OrnamentCard>
@@ -586,18 +550,18 @@ export default async function InvitationPage({ params }: PageParams) {
         </Section>
 
         {/* Footer */}
-        <footer className="relative z-10 px-4 py-12 text-center border-t border-[#c69a2f]/20 bg-black/60 backdrop-blur-md">
-          <p className="text-xs text-white/60">
+        <footer className="snap-footer relative z-10 px-4 py-12 text-center border-t border-[#c69a2f]/20 bg-black/70 backdrop-blur-md">
+          <p className="text-xs text-white/60 font-serif">
             &copy; {new Date().getFullYear()} Nandur Studio. All rights
             reserved.
           </p>
-          <p className="mt-1 text-xs text-[#a89368]">
+          <p className="mt-1 text-xs text-[#a89368] font-serif">
             Web Invitation by{" "}
             <a
               href="https://www.nandurstudio.com"
               target="_blank"
               rel="noreferrer"
-              className="font-bold text-[#edd58c] underline-offset-4 hover:underline"
+              className="font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer"
             >
               Nandur Studio Event
             </a>

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { memo } from "react";
+import React, { memo, useEffect, useState } from "react";
 
-// Ikon Alat Musik & Trophy Style Grammy Awards (Trumpet / Saxophone / Gramophone, Harp / Lyre, Treble Clef, Star Award)
+// Ikon Alat Musik & Trophy Style Grammy Awards (Trumpet, Lyre, Gramophone, Saxophone, Trophy)
 const GramophoneIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-full h-full drop-shadow-[0_0_8px_rgba(237,213,140,0.4)]">
     <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
@@ -34,70 +34,106 @@ const SaxophoneIcon = () => (
 );
 
 function GrammyAmbienceComponent() {
+  const [scrollY, setScrollY] = useState(0);
+
+  // Parallax Scroll Tracking menggunakan RequestAnimationFrame (RAF) agar 60fps tanpa lagging
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setScrollY(window.scrollY);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Parallax Multipliers (kecepatan berbeda untuk efek depth 3D mendalam)
+  const offsetFast = scrollY * -0.16;
+  const offsetMedium = scrollY * -0.09;
+  const offsetSlow = scrollY * -0.04;
+  const offsetReverse = scrollY * 0.08;
+
   return (
     <div
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none"
       aria-hidden="true"
     >
-      {/* 1. KIRI LAYAR: Instrumen Musik Grammy Awards (Floating Gentle Drift) */}
-      <div className="absolute top-[8%] -left-2 sm:left-4 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[-15deg] animate-[bounce_8s_infinite] transition-transform">
-        <GramophoneIcon />
-      </div>
-
-      <div className="absolute top-[38%] left-1 sm:left-6 w-9 h-9 sm:w-12 sm:h-12 text-[#c69a2f]/20 rotate-[12deg] animate-[pulse_6s_infinite]">
-        <TrumpetIcon />
-      </div>
-
-      <div className="absolute top-[68%] -left-1 sm:left-5 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[-8deg] animate-[bounce_10s_infinite]">
-        <GrammyTrophyIcon />
-      </div>
-
-      <div className="absolute top-[88%] left-2 sm:left-7 w-8 h-8 sm:w-11 sm:h-11 text-[#c69a2f]/20 rotate-[20deg] animate-[pulse_7s_infinite]">
-        <SaxophoneIcon />
-      </div>
-
-      {/* 2. KANAN LAYAR: Instrumen Musik Grammy Awards (Floating Gentle Drift) */}
-      <div className="absolute top-[12%] -right-2 sm:right-4 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[18deg] animate-[bounce_9s_infinite]">
-        <GrammyTrophyIcon />
-      </div>
-
-      <div className="absolute top-[42%] right-1 sm:right-6 w-10 h-10 sm:w-13 sm:h-13 text-[#c69a2f]/20 rotate-[-14deg] animate-[pulse_5s_infinite]">
-        <LyreHarpIcon />
-      </div>
-
-      <div className="absolute top-[72%] -right-1 sm:right-5 w-9 h-9 sm:w-12 sm:h-12 text-[#edd58c]/25 rotate-[15deg] animate-[bounce_7s_infinite]">
-        <TrumpetIcon />
-      </div>
-
-      <div className="absolute top-[90%] right-2 sm:right-8 w-8 h-8 sm:w-11 sm:h-11 text-[#c69a2f]/20 rotate-[-10deg] animate-[pulse_8s_infinite]">
-        <GramophoneIcon />
-      </div>
-
-      {/* 3. Golden Orbs & Ambient Shimmer (Performant GPU Blurs) */}
-      {/* Orb 1: Golden Top Left */}
+      {/* 1. LAYER PARALLAX CEPAT (Floating Glitters & Sparkles) */}
       <div
-        className="absolute top-[15%] left-[8%] w-48 h-48 sm:w-72 sm:h-72 rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.12)_0%,_transparent_70%)] blur-2xl animate-[pulse_9s_infinite] will-change-transform"
-      />
-      {/* Orb 2: Warm Amber Middle Right */}
-      <div
-        className="absolute top-[45%] right-[6%] w-56 h-56 sm:w-80 sm:h-80 rounded-full bg-[radial-gradient(circle,_rgba(198,154,47,0.1)_0%,_transparent_70%)] blur-3xl animate-[pulse_11s_infinite] will-change-transform"
-      />
-      {/* Orb 3: Soft Cyan/Gold Fusion Bottom Left */}
-      <div
-        className="absolute bottom-[18%] left-[12%] w-60 h-60 sm:w-88 sm:h-88 rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.09)_0%,_transparent_70%)] blur-3xl animate-[pulse_8s_infinite] will-change-transform"
-      />
+        className="absolute inset-0 will-change-transform"
+        style={{ transform: `translate3d(0, ${offsetFast}px, 0)` }}
+      >
+        <span className="absolute top-[14%] left-[22%] h-1.5 w-1.5 rounded-full bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:3.2s]" />
+        <span className="absolute top-[28%] right-[16%] h-2 w-2 rotate-45 bg-[#edd58c] shadow-[0_0_10px_#edd58c] animate-pulse [animation-duration:2.4s]" />
+        <span className="absolute top-[44%] left-[34%] h-1.5 w-1.5 rounded-full bg-[#ffffff] shadow-[0_0_8px_#ffffff] animate-ping [animation-duration:4s]" />
+        <span className="absolute top-[58%] right-[24%] h-2 w-2 rotate-45 bg-[#c69a2f] shadow-[0_0_8px_#c69a2f] animate-pulse [animation-duration:3.6s]" />
+        <span className="absolute top-[72%] left-[18%] h-1.5 w-1.5 rounded-full bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:2.9s]" />
+        <span className="absolute top-[86%] right-[32%] h-2 w-2 rotate-45 bg-[#edd58c] shadow-[0_0_10px_#edd58c] animate-pulse [animation-duration:3.1s]" />
+        <span className="absolute top-[96%] left-[25%] h-1.5 w-1.5 rounded-full bg-[#ffffff] shadow-[0_0_6px_#edd58c] animate-ping [animation-duration:3.7s]" />
+      </div>
 
-      {/* 4. Dispersed Golden Glitters across screen (Hardware Accelerated Pure CSS, 0 JS load) */}
-      {/* Glitters Pool */}
-      <span className="absolute top-[14%] left-[22%] h-1.5 w-1.5 rounded-full bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:3.2s]" />
-      <span className="absolute top-[22%] right-[28%] h-2 w-2 rotate-45 bg-[#edd58c] shadow-[0_0_10px_#edd58c] animate-pulse [animation-duration:2.4s]" />
-      <span className="absolute top-[31%] left-[34%] h-1 w-1 rounded-full bg-[#ffffff] shadow-[0_0_6px_#ffffff] animate-ping [animation-duration:4s]" />
-      <span className="absolute top-[48%] left-[18%] h-2 w-2 rotate-45 bg-[#c69a2f] shadow-[0_0_8px_#c69a2f] animate-pulse [animation-duration:3.6s]" />
-      <span className="absolute top-[54%] right-[22%] h-1.5 w-1.5 rounded-full bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:2.9s]" />
-      <span className="absolute top-[65%] right-[32%] h-2 w-2 rotate-45 bg-[#edd58c] shadow-[0_0_10px_#edd58c] animate-pulse [animation-duration:3.1s]" />
-      <span className="absolute top-[78%] left-[25%] h-1.5 w-1.5 rounded-full bg-[#ffffff] shadow-[0_0_6px_#edd58c] animate-ping [animation-duration:3.7s]" />
-      <span className="absolute top-[85%] right-[19%] h-2 w-2 rotate-45 bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-pulse [animation-duration:2.6s]" />
-      <span className="absolute top-[93%] left-[30%] h-1 w-1 rounded-full bg-[#edd58c] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:4.2s]" />
+      {/* 2. LAYER PARALLAX SEDANG (Instrumen Musik Grammy Awards Kiri & Kanan) */}
+      <div
+        className="absolute inset-0 will-change-transform"
+        style={{ transform: `translate3d(0, ${offsetMedium}px, 0)` }}
+      >
+        {/* Kiri */}
+        <div className="absolute top-[8%] -left-2 sm:left-4 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[-15deg] animate-[bounce_8s_infinite]">
+          <GramophoneIcon />
+        </div>
+        <div className="absolute top-[38%] left-1 sm:left-6 w-9 h-9 sm:w-12 sm:h-12 text-[#c69a2f]/20 rotate-[12deg] animate-[pulse_6s_infinite]">
+          <TrumpetIcon />
+        </div>
+        <div className="absolute top-[68%] -left-1 sm:left-5 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[-8deg] animate-[bounce_10s_infinite]">
+          <GrammyTrophyIcon />
+        </div>
+        <div className="absolute top-[88%] left-2 sm:left-7 w-8 h-8 sm:w-11 sm:h-11 text-[#c69a2f]/20 rotate-[20deg] animate-[pulse_7s_infinite]">
+          <SaxophoneIcon />
+        </div>
+
+        {/* Kanan */}
+        <div className="absolute top-[12%] -right-2 sm:right-4 w-10 h-10 sm:w-14 sm:h-14 text-[#edd58c]/25 rotate-[18deg] animate-[bounce_9s_infinite]">
+          <GrammyTrophyIcon />
+        </div>
+        <div className="absolute top-[42%] right-1 sm:right-6 w-10 h-10 sm:w-13 sm:h-13 text-[#c69a2f]/20 rotate-[-14deg] animate-[pulse_5s_infinite]">
+          <LyreHarpIcon />
+        </div>
+        <div className="absolute top-[72%] -right-1 sm:right-5 w-9 h-9 sm:w-12 sm:h-12 text-[#edd58c]/25 rotate-[15deg] animate-[bounce_7s_infinite]">
+          <TrumpetIcon />
+        </div>
+        <div className="absolute top-[90%] right-2 sm:right-8 w-8 h-8 sm:w-11 sm:h-11 text-[#c69a2f]/20 rotate-[-10deg] animate-[pulse_8s_infinite]">
+          <GramophoneIcon />
+        </div>
+      </div>
+
+      {/* 3. LAYER PARALLAX LAMBAT / REVERSE (Golden Radial Orbs & Ambient Shimmer) */}
+      <div
+        className="absolute inset-0 will-change-transform"
+        style={{ transform: `translate3d(0, ${offsetSlow}px, 0)` }}
+      >
+        {/* Orb 1: Golden Top Left */}
+        <div className="absolute top-[12%] left-[6%] w-52 h-52 sm:w-80 sm:h-80 rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.13)_0%,_transparent_70%)] blur-2xl animate-[pulse_9s_infinite]" />
+        {/* Orb 2: Warm Amber Middle Right */}
+        <div className="absolute top-[46%] right-[5%] w-60 h-60 sm:w-96 sm:h-96 rounded-full bg-[radial-gradient(circle,_rgba(198,154,47,0.11)_0%,_transparent_70%)] blur-3xl animate-[pulse_11s_infinite]" />
+        {/* Orb 3: Soft Cyan/Gold Fusion Bottom Left */}
+        <div className="absolute bottom-[15%] left-[10%] w-64 h-64 sm:w-[420px] sm:h-[420px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.1)_0%,_transparent_70%)] blur-3xl animate-[pulse_8s_infinite]" />
+      </div>
+
+      {/* Layer Glitters Tambahan Bergerak Berlawanan (Reverse Parallax) */}
+      <div
+        className="absolute inset-0 will-change-transform"
+        style={{ transform: `translate3d(0, ${offsetReverse}px, 0)` }}
+      >
+        <span className="absolute top-[22%] right-[28%] h-2 w-2 rotate-45 bg-[#edd58c] shadow-[0_0_10px_#edd58c] animate-pulse [animation-duration:2.8s]" />
+        <span className="absolute top-[48%] left-[16%] h-2 w-2 rotate-45 bg-[#fcedbe] shadow-[0_0_8px_#c69a2f] animate-pulse [animation-duration:3.4s]" />
+        <span className="absolute top-[76%] right-[20%] h-1.5 w-1.5 rounded-full bg-[#fcedbe] shadow-[0_0_8px_#edd58c] animate-ping [animation-duration:3.1s]" />
+      </div>
     </div>
   );
 }
