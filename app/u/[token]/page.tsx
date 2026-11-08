@@ -354,9 +354,6 @@ export default async function InvitationPage({ params }: PageParams) {
           </Paper>
         </Section>
 
-        {/* Separator Emas */}
-        <GoldenSeparator />
-
         {/* Reservasi + guestbook */}
         <Section>
           <div className="text-center">
@@ -445,9 +442,6 @@ export default async function InvitationPage({ params }: PageParams) {
           </div>
         </Section>
 
-        {/* Separator Emas */}
-        <GoldenSeparator />
-
         {/* Host */}
         <Section>
           <div className="text-center">
@@ -476,9 +470,6 @@ export default async function InvitationPage({ params }: PageParams) {
             )}
           </div>
         </Section>
-
-        {/* Separator Emas */}
-        <GoldenSeparator />
 
         {/* Tanggal + countdown */}
         <Section>
@@ -524,7 +515,6 @@ export default async function InvitationPage({ params }: PageParams) {
         {/* Lokasi */}
         {event.venues.map((venue, index) => (
           <React.Fragment key={venue.id}>
-            <GoldenSeparator />
             <Section>
               <div className="text-center">
                 <SectionTitle>Lokasi {index + 1}</SectionTitle>
@@ -569,9 +559,6 @@ export default async function InvitationPage({ params }: PageParams) {
             </Section>
           </React.Fragment>
         ))}
-
-        {/* Separator Emas */}
-        <GoldenSeparator />
 
         {/* Protokol */}
         <Section>

@@ -2,7 +2,7 @@ import React from "react";
 
 export default function GoldenSeparator({ className = "" }: { className?: string }) {
   return (
-    <div className={`relative flex items-center justify-center gap-3 my-6 sm:my-8 w-full max-w-md mx-auto select-none ${className}`}>
+    <div className={`relative flex items-center justify-center gap-3 w-full max-w-md mx-auto select-none py-1 sm:py-2 ${className}`}>
       {/* Garis Gradasi Kiri Emas */}
       <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#c69a2f]/70 to-[#edd58c]" />
 
@@ -23,3 +23,4 @@ export default function GoldenSeparator({ className = "" }: { className?: string
     </div>
   );
 }
+

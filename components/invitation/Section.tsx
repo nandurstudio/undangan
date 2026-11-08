@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import GoldenSeparator from "@/components/invitation/GoldenSeparator";
 import { cn } from "@/lib/utils";
 
 export default function Section({
   id,
   children,
   className,
+  showSeparators = true,
 }: {
   id?: string;
   children: React.ReactNode;
   className?: string;
+  showSeparators?: boolean;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -39,16 +42,35 @@ export default function Section({
       ref={sectionRef}
       id={id}
       className={cn(
-        "snap-section relative flex min-h-screen min-h-[100dvh] flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 overflow-hidden transition-all duration-700 ease-out",
+        "snap-section relative flex min-h-screen min-h-[100dvh] flex-col justify-between items-center px-4 py-6 sm:px-6 sm:py-8 overflow-hidden transition-all duration-700 ease-out",
         isVisible
           ? "opacity-100 translate-y-0 scale-100 blur-0"
           : "opacity-20 translate-y-6 scale-[0.985] blur-[1px]",
         className,
       )}
     >
-      <div className="mx-auto w-full max-w-3xl my-auto transition-transform duration-700 ease-out">
+      {/* Top Separator (di dalam viewport snapping page) */}
+      {showSeparators ? (
+        <div className="w-full shrink-0">
+          <GoldenSeparator className="opacity-80" />
+        </div>
+      ) : (
+        <div className="shrink-0 h-2" />
+      )}
+
+      {/* Main Content Page */}
+      <div className="mx-auto w-full max-w-3xl my-auto transition-transform duration-700 ease-out flex flex-col justify-center">
         {children}
       </div>
+
+      {/* Bottom Separator (di dalam viewport snapping page) */}
+      {showSeparators ? (
+        <div className="w-full shrink-0">
+          <GoldenSeparator className="opacity-80" />
+        </div>
+      ) : (
+        <div className="shrink-0 h-2" />
+      )}
     </section>
   );
 }
