@@ -37,6 +37,109 @@ export default function InvitationShell({
   const currentFloatYRef = useRef<number>(0);
   const rafIdRef = useRef<number | null>(null);
 
+  // Cinematic Smooth Section-by-Section Snapping Controller
+  // Menggunakan RAF + custom cubic-bezier (easeInOutCubic) untuk glide yang halus seperti sutra di Desktop
+  useEffect(() => {
+    if (!opened) return;
+
+    let isAnimating = false;
+    let animRafId: number | null = null;
+
+    const easeInOutCubic = (t: number) => {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+
+    const smoothScrollTo = (to: number, duration = 850) => {
+      if (animRafId) cancelAnimationFrame(animRafId);
+      const startY = window.scrollY;
+      const distance = to - startY;
+      if (Math.abs(distance) < 2) {
+        window.scrollTo(0, to);
+        isAnimating = false;
+        return;
+      }
+
+      isAnimating = true;
+      const startTime = performance.now();
+
+      const step = (currentTime: number) => {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const ease = easeInOutCubic(progress);
+
+        window.scrollTo(0, startY + distance * ease);
+
+        if (progress < 1) {
+          animRafId = requestAnimationFrame(step);
+        } else {
+          window.scrollTo(0, to);
+          // Beri jeda kecil agar momentum scroll selesai
+          setTimeout(() => {
+            isAnimating = false;
+          }, 120);
+        }
+      };
+
+      animRafId = requestAnimationFrame(step);
+    };
+
+    const navigateToSection = (direction: "down" | "up") => {
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>(".snap-section")
+      );
+      if (sections.length === 0) return;
+
+      const currentScroll = window.scrollY;
+      let currentIndex = 0;
+      let minDistance = Infinity;
+
+      sections.forEach((sec, idx) => {
+        const top = sec.offsetTop;
+        const dist = Math.abs(top - currentScroll);
+        if (dist < minDistance) {
+          minDistance = dist;
+          currentIndex = idx;
+        }
+      });
+
+      let targetIndex = currentIndex;
+      if (direction === "down" && currentIndex < sections.length - 1) {
+        targetIndex = currentIndex + 1;
+      } else if (direction === "up" && currentIndex > 0) {
+        targetIndex = currentIndex - 1;
+      }
+
+      const targetTop = sections[targetIndex].offsetTop;
+      smoothScrollTo(targetTop, 900);
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      const target = e.target as HTMLElement;
+      if (target && target.closest(".overflow-y-auto")) {
+        return;
+      }
+
+      // Deteksi delta yang signifikan
+      if (Math.abs(e.deltaY) < 18) return;
+
+      e.preventDefault();
+      if (isAnimating) return;
+
+      if (e.deltaY > 0) {
+        navigateToSection("down");
+      } else {
+        navigateToSection("up");
+      }
+    };
+
+    window.addEventListener("wheel", handleWheel, { passive: false });
+
+    return () => {
+      window.removeEventListener("wheel", handleWheel);
+      if (animRafId) cancelAnimationFrame(animRafId);
+    };
+  }, [opened]);
+
   useEffect(() => {
     document.body.style.overflow = opened ? "" : "hidden";
 

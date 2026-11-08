@@ -131,49 +131,150 @@ export default async function InvitationPage({ params }: PageParams) {
     { label: "Sudah Check-in", value: stats.checkedInGuests },
   ];
 
+  const eventYear = new Date(event.eventDate).getFullYear();
+  const eventDateFormatted = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(event.eventDate));
+
+  const eventTimeFormatted = `${new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(event.eventDate))} WIB - Selesai`;
+
+  // Venue summary from relations or event.venue fallback
+  const venueSummary =
+    event.venues && event.venues.length > 0
+      ? event.venues.map((v) => v.name.split(" - ")[0]).join(" & ")
+      : event.venue;
+
   return (
     <InvitationShell>
       <main
-        className="min-h-screen bg-[url(/media/bg-section.png)] bg-cover bg-top bg-no-repeat"
+        className="min-h-screen bg-[url(/media/cover_rat2.jpg)] bg-cover bg-center bg-no-repeat"
       >
-        {/* Hero */}
-        <Section className="flex min-h-[85vh] items-center">
-          <div className="text-center">
-            <div className="relative mx-auto aspect-square w-40 sm:w-52">
-              <Image
-                src="/media/logo.png"
-                alt={event.title}
-                fill
-                priority
-                sizes="208px"
-                className="object-contain"
-              />
-            </div>
+        {/* Hero Section: Replikasi 100% desain logo_rat_time.png secara dinamis */}
+        <section className="snap-section relative flex h-screen h-[100dvh] flex-col items-center justify-between px-4 pt-10 pb-6 sm:pt-14 sm:pb-8 overflow-hidden">
+          {/* Main Hero Content (Tengah Layar) */}
+          <div className="my-auto w-full max-w-xl flex flex-col items-center text-center">
+            <div className="animate-hero-pulse flex flex-col items-center w-full">
+              {/* 1. Header Lockup: Emblem + RAT YEAR + HOST + CARE & GROWTH */}
+              <div className="flex items-center justify-center gap-4 sm:gap-6">
+                <div className="relative h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 shrink-0 drop-shadow-[0_6px_20px_rgba(0,175,239,0.4)]">
+                  <Image
+                    src="/media/emblem.png"
+                    alt="Emblem"
+                    fill
+                    priority
+                    sizes="(max-width: 640px) 96px, 144px"
+                    className="object-contain"
+                  />
+                </div>
 
-            <h1 className="mt-6 font-display text-3xl italic text-white drop-shadow-lg sm:text-4xl">
-              {event.title}
-            </h1>
-            {event.subtitle && (
-              <p className="mt-2 text-sm uppercase tracking-[0.25em] text-white/90">
-                {event.subtitle}
-              </p>
-            )}
+                <div className="flex flex-col text-left justify-center">
+                  <span className="font-sans text-4xl sm:text-6xl md:text-7xl font-black italic tracking-normal text-[#00afef] leading-none drop-shadow-[0_3px_12px_rgba(0,175,239,0.45)]">
+                    RAT {eventYear}
+                  </span>
+                  <span className="mt-2 sm:mt-2.5 font-sans text-sm sm:text-lg md:text-xl font-extrabold uppercase tracking-tight text-[#0099e8] leading-tight drop-shadow-sm">
+                    {event.hostNames}
+                  </span>
+                  <span className="mt-1 sm:mt-1.5 font-sans text-xs sm:text-sm md:text-base font-bold uppercase tracking-[0.28em] text-[#009ae8] leading-tight">
+                    CARE &amp; GROWTH
+                  </span>
+                </div>
+              </div>
 
-            <div className="mt-8 flex flex-col items-center gap-2 text-white/90">
-              <svg
-                aria-hidden
-                viewBox="0 0 40 70"
-                className="h-10 w-6 animate-bounce"
-                fill="currentColor"
-              >
-                <path d="M20 0l14 14h-9v42h-10V14H6z" />
-              </svg>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.3em]">
-                Geser ke atas
-              </span>
+              {/* 2. Judul Acara: RAPAT ANGGOTA TAHUNAN (Font Wedding Alex Brush, 1 Baris Elegan) */}
+              <h1 className="mt-6 sm:mt-8 font-wedding text-4xl sm:text-6xl md:text-7xl font-normal text-white whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-wide leading-tight">
+                {event.title}
+              </h1>
+
+              {/* 3. Subjudul Acara: Periode Tahun Buku 2025 */}
+              {event.subtitle && (
+                <p className="mt-1 font-sans text-xs sm:text-sm md:text-base uppercase tracking-[0.28em] font-semibold text-white/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] whitespace-nowrap">
+                  {event.subtitle}
+                </p>
+              )}
+
+              {/* 4. Detail Acara Dinamis (Tanggal, Waktu, Tempat - Rata Kiri & Sejajar) */}
+              <div className="mt-8 sm:mt-10 flex flex-col items-start gap-4 sm:gap-5 w-fit mx-auto px-4">
+                {/* Tanggal */}
+                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
+                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
+                    <Image
+                      src="/media/icon_date.png"
+                      alt="Tanggal"
+                      fill
+                      sizes="(max-width: 640px) 24px, 28px"
+                      className="object-contain brightness-110"
+                    />
+                  </div>
+                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#eadbda] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                    {eventDateFormatted}
+                  </span>
+                </div>
+
+                {/* Waktu */}
+                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
+                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
+                    <Image
+                      src="/media/icon_time.png"
+                      alt="Waktu"
+                      fill
+                      sizes="(max-width: 640px) 24px, 28px"
+                      className="object-contain brightness-110"
+                    />
+                  </div>
+                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#a7dcf3] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                    {eventTimeFormatted}
+                  </span>
+                </div>
+
+                {/* Tempat / Lokasi */}
+                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
+                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
+                    <Image
+                      src="/media/icon_venue.png"
+                      alt="Lokasi"
+                      fill
+                      sizes="(max-width: 640px) 24px, 28px"
+                      className="object-contain brightness-110"
+                    />
+                  </div>
+                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#ecc5c0] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                    {venueSummary}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </Section>
+
+          {/* 5. Scroll Indicator: Triple Chevron Animasi Legacy + "GESER KE ATAS" berada mantap di bottom */}
+          <div className="mt-8 flex flex-col items-center shrink-0">
+            <svg className="arrows-chevron scale-110 sm:scale-125" viewBox="0 0 60 72" aria-hidden>
+              <path
+                className="a3"
+                d="M12.1,31.8L12.1,31.8c-0.3-0.3-0.3-0.7,0-1l17.8-17.8c0.3-0.3,0.7-0.3,1,0l17.1,17.1c0.3,0.3,0.3,0.7,0,1l0,0 c-0.3,0.3-0.7,0.3-1,0L30.8,15c-0.3-0.3-0.7-0.3-1,0L13,31.8C12.8,32.1,12.3,32.1,12.1,31.8z"
+              />
+              <path
+                className="a2"
+                d="M12.1,45.7L12.1,45.7c-0.3-0.3-0.3-0.7,0-1L29.8,27c0.3-0.3,0.7-0.3,1,0l17.1,17.1c0.3,0.3,0.3,0.7,0,1l0,0 c-0.3,0.3-0.7,0.3-1,0L30.8,29c-0.3-0.3-0.7-0.3-1,0L13,45.7C12.8,46,12.3,46,12.1,45.7z"
+              />
+              <path
+                className="a1"
+                d="M12.1,59.7L12.1,59.7c-0.3-0.3-0.3-0.7,0-1L29.8,41c0.3-0.3,0.7-0.3,1,0l17.1,17.1c0.3,0.3,0.3,0.7,0,1l0,0 c-0.3,0.3-0.7,0.3-1,0L30.8,42.9c-0.3-0.3-0.7-0.3-1,0L13,59.7C12.8,59.9,12.3,59.9,12.1,59.7z"
+              />
+            </svg>
+            <span className="mt-1 font-sans text-[11px] font-semibold uppercase tracking-[0.28em] text-white/90 drop-shadow">
+              GESER KE ATAS
+            </span>
+          </div>
+        </section>
 
         {/* Kartu tamu + QR */}
         <Section>

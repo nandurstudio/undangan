@@ -10,8 +10,14 @@ export default function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("px-4 py-14 sm:px-6 sm:py-16", className)}>
-      <div className="mx-auto w-full max-w-3xl">{children}</div>
+    <section
+      id={id}
+      className={cn(
+        "snap-section relative flex min-h-screen min-h-[100dvh] flex-col justify-center px-4 py-12 sm:px-6 sm:py-16",
+        className,
+      )}
+    >
+      <div className="mx-auto w-full max-w-3xl my-auto">{children}</div>
     </section>
   );
 }

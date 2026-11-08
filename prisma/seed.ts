@@ -16,7 +16,7 @@ const prisma = new PrismaClient({ adapter });
 const eventData = {
   title: "Rapat Anggota Tahunan",
   subtitle: "Periode Tahun Buku 2025",
-  hostNames: "Nandur Studio",
+  hostNames: "KOP. KARYA MANDIRI",
   eventDate: new Date("2026-03-10T13:10:00+07:00"),
   venue: "MNF Cikampek",
   address:

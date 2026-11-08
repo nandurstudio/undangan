@@ -23,6 +23,13 @@
   --animate-fade-up: fade-up 0.8s ease-out both;
   --animate-ticket-float: ticket-float 4.5s ease-in-out infinite;
 
+  @keyframes chevron-fade {
+    0% { opacity: 0; }
+    40% { opacity: 1; }
+    80% { opacity: 0; }
+    100% { opacity: 0; }
+  }
+
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -42,12 +49,48 @@
       transform: translateY(-8px) rotate(0.4deg);
     }
   }
+
+  @keyframes hero-pulse {
+    0%, 100% {
+      transform: scale3d(1, 1, 1);
+    }
+    50% {
+      transform: scale3d(1.04, 1.04, 1.04);
+    }
+  }
+}
+
+.animate-hero-pulse {
+  animation: hero-pulse 3.5s ease-in-out infinite;
+}
+
+.arrows-chevron {
+  width: 50px;
+  height: 60px;
+}
+
+.arrows-chevron path {
+  fill: #ffffff;
+  animation: chevron-fade 2s infinite;
+}
+
+.arrows-chevron path.a1 {
+  animation-delay: -1s;
+}
+
+.arrows-chevron path.a2 {
+  animation-delay: -0.5s;
+}
+
+.arrows-chevron path.a3 {
+  animation-delay: 0s;
 }
 
 @theme inline {
   --font-sans: var(--font-karla), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-wedding: var(--font-wedding), "Alex Brush", cursive, serif;
+  --font-cinzel: var(--font-cinzel), "Cinzel", Georgia, serif;
 }
 
 :root {
@@ -55,7 +98,34 @@
 }
 
 html {
+  /* Scroll behavior smooth bawaan */
   scroll-behavior: smooth;
+}
+
+/* Mobile & Touch: Gunakan native hardware-accelerated CSS scroll snap untuk 60/120 FPS tanpa stutter */
+@media (hover: none) and (pointer: coarse) {
+  html {
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .snap-section {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
+
+/* Desktop: Scroll snapping dikendalikan secara virtual via cubic-bezier RAF controller */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+
+  .snap-section {
+    scroll-snap-align: none;
+  }
 }
 
 body {
