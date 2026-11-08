@@ -5,6 +5,7 @@ import React, { cache } from "react";
 
 import Countdown from "@/components/invitation/Countdown";
 import GoldenSeparator from "@/components/invitation/GoldenSeparator";
+import HostShowcase from "@/components/invitation/HostShowcase";
 import ImageCardLightbox from "@/components/invitation/ImageCardLightbox";
 import InvitationShell from "@/components/invitation/InvitationShell";
 import OrnamentCard from "@/components/invitation/OrnamentCard";
@@ -444,30 +445,15 @@ export default async function InvitationPage({ params }: PageParams) {
 
         {/* Host */}
         <Section>
-          <div className="text-center">
+          <div className="text-center w-full">
             <SectionTitle>Master of Ceremony</SectionTitle>
 
-            {/* Host Picture: Sesuai instruksi User, karena host adalah gambar PNG transparan,
-                TIDAK BOLEH ditambahkan frame border/kotak. Ditampilkan borderless & alami dengan drop-shadow elegan. */}
-            <div className="mx-auto mt-6 max-w-sm sm:max-w-md flex justify-center">
-              <Image
-                src="/media/hosts.png"
-                alt="Host acara"
-                width={500}
-                height={560}
-                priority
-                className="h-auto w-auto max-h-[460px] object-contain drop-shadow-[0_16px_36px_rgba(0,0,0,0.85)] filter"
-              />
-            </div>
-
-            <p className="mt-6 font-display text-3xl italic text-[#edd58c] sm:text-4xl drop-shadow-[0_2px_12px_rgba(237,213,140,0.35)]">
-              {event.hostNames}
-            </p>
-            {event.quote && (
-              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-white/80 font-serif italic">
-                &ldquo;{event.quote}&rdquo;
-              </p>
-            )}
+            <HostShowcase
+              src="/media/hosts.png"
+              alt="Host acara"
+              hostNames={event.hostNames}
+              quote={event.quote}
+            />
           </div>
         </Section>
 
