@@ -46,7 +46,7 @@ export default function OrnamentCard({
       <div className="pointer-events-none absolute bottom-3.5 right-3.5 h-1 w-1 bg-[#edd58c] rotate-45 shadow-[0_0_6px_rgba(237,213,140,0.8)]" />
 
       {/* Konten Card */}
-      <div className="relative z-10">{children}</div>
+      <div className="relative z-10 flex flex-col h-full">{children}</div>
     </div>
   );
 }

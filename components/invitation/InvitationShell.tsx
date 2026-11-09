@@ -362,7 +362,7 @@ export default function InvitationShell({
     if (tearAudioRef.current) {
       tearAudioRef.current.currentTime = 0;
       tearAudioRef.current.volume = 0.85;
-      tearAudioRef.current.play().catch(() => {});
+      tearAudioRef.current.play().catch(() => { });
     }
 
     // 2. Trigger realistic perforation rip split on right easy-tear line
@@ -426,11 +426,10 @@ export default function InvitationShell({
 
       {!opened && (
         <div
-          className={`fixed inset-0 z-50 flex h-dvh w-full items-center justify-center overflow-hidden bg-cover bg-center px-4 py-2 sm:px-6 transition-all duration-700 ${
-            closing
-              ? "pointer-events-none opacity-0 blur-md scale-105"
-              : "opacity-100 scale-100"
-          }`}
+          className={`fixed inset-0 z-50 flex h-dvh w-full items-center justify-center overflow-hidden bg-cover bg-center px-4 py-2 sm:px-6 transition-all duration-700 ${closing
+            ? "pointer-events-none opacity-0 blur-md scale-105"
+            : "opacity-100 scale-100"
+            }`}
           style={{ backgroundImage: "url(/media/cover.jpg)" }}
         >
           {/* Subtle dark backdrop & romantic radial vignette */}
@@ -439,7 +438,7 @@ export default function InvitationShell({
 
           {/* Modal Container: Flex column fitting viewport height strictly without scrolling */}
           <div className="relative z-10 flex h-full max-h-[98dvh] w-full max-w-7xl flex-col items-center justify-between text-center select-text px-4 pt-3 pb-6 sm:pb-8">
-            
+
             {/* Top Section: "The Wedding of" tepat 50% di tengah antara batas atas layar dan tiket */}
             <div className="flex flex-1 items-center justify-center shrink-0 z-20 cursor-text select-text py-2">
               <div className="space-y-1">
@@ -487,9 +486,8 @@ export default function InvitationShell({
                       ? "transform 0.4s ease-out"
                       : "none",
                   }}
-                  className={`group relative aspect-[4000/1294] w-full max-h-[58dvh] md:max-h-[62dvh] lg:max-h-[66dvh] flex items-center justify-center will-change-transform touch-none select-none bg-transparent ${
-                    isDragging ? "cursor-grabbing" : "cursor-grab"
-                  }`}
+                  className={`group relative aspect-[4000/1294] w-full max-h-[58dvh] md:max-h-[62dvh] lg:max-h-[66dvh] flex items-center justify-center will-change-transform touch-none select-none bg-transparent ${isDragging ? "cursor-grabbing" : "cursor-grab"
+                    }`}
                 >
                   {/* --- SISI KIRI TIKET (Left Torn Piece) --- */}
                   <div

@@ -171,8 +171,8 @@ export default function RsvpForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col justify-between h-full space-y-4 text-left">
-      <div className="space-y-4">
+    <form onSubmit={handleSubmit} className="flex flex-col justify-between h-full text-left">
+      <div className="flex-1 flex flex-col space-y-4">
         {/* 1. Custom Royal Gold Dropdown (Bukan Native HTML Select, Tanpa Emoji) */}
         <div>
           <label className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#917c52]">
@@ -367,7 +367,7 @@ export default function RsvpForm({
         )}
 
         {/* 4. Form Textarea Komentar / Ucapan */}
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col min-h-[110px]">
           <label
             htmlFor="wish"
             className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#917c52]"
@@ -388,7 +388,6 @@ export default function RsvpForm({
           </label>
           <textarea
             id="wish"
-            rows={attendance === "HADIR" || attendance === "DIWAKILKAN" ? 3 : 4}
             value={wish}
             onChange={(event) => {
               setWish(event.target.value);
@@ -396,7 +395,7 @@ export default function RsvpForm({
                 setClientErrors((prev) => ({ ...prev, wish: "" }));
               }
             }}
-            className={`w-full resize-none rounded-xl border bg-white px-4 py-2.5 text-sm font-serif italic text-gray-900 shadow-xs outline-none transition-all cursor-text ${
+            className={`w-full flex-1 resize-none rounded-xl border bg-white px-4 py-2.5 text-sm font-serif italic text-gray-900 shadow-xs outline-none transition-all cursor-text min-h-[90px] ${
               clientErrors.wish
                 ? "border-rose-400 focus:ring-2 focus:ring-rose-200"
                 : "border-[#c69a2f]/40 hover:border-[#c69a2f] focus:border-[#c69a2f] focus:ring-2 focus:ring-[#c69a2f]/20"
@@ -417,39 +416,33 @@ export default function RsvpForm({
         </div>
       </div>
 
-      {/* 5. Tombol Submit: Berada di Bottom Sejajar dengan Ikon Pesawat Mengarah Maju/Kanan */}
-      <div className="pt-2 mt-auto">
+      {/* 5. Tombol Submit: Diposisikan Tegas di Bottom Card */}
+      <div className="pt-3 mt-auto">
         <button
           type="submit"
           disabled={status === "saving"}
-          className="btn-shimmer group relative w-full overflow-hidden rounded-xl border border-[#c69a2f] bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-black shadow-[0_6px_20px_rgba(198,154,47,0.35)] transition-all duration-300 hover:scale-[1.015] hover:brightness-110 active:scale-[0.985] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-shimmer group relative w-full overflow-hidden rounded-xl border border-[#b88e28] bg-gradient-to-r from-[#d4af37] via-[#f3e5ab] to-[#aa7c11] px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#1a1405] shadow-[0_6px_20px_rgba(212,175,55,0.3)] transition-all duration-300 hover:scale-[1.01] hover:brightness-105 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="relative z-10 flex items-center justify-center gap-2">
             {status === "saving" ? (
               <>
-                <svg className="h-4 w-4 animate-spin text-black" fill="none" viewBox="0 0 24 24">
+                <svg className="h-4 w-4 animate-spin text-[#1a1405]" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                 </svg>
-                <span>Menyimpan Konfirmasi...</span>
+                <span className="tracking-wide">Menyimpan Konfirmasi...</span>
               </>
             ) : (
               <>
-                {/* Pesawat Kertas Mengarah Horizontal Maju / Kanan (Rotasi Benar 45deg) */}
+                {/* Icon Pengiriman Bersih & Tegas (Paper Airplane Elegan) */}
                 <svg
-                  className="h-4 w-4 text-black group-hover:translate-x-1 transition-transform rotate-45"
-                  fill="none"
-                  stroke="currentColor"
+                  className="h-4 w-4 text-[#1a1405] transition-transform duration-300 group-hover:translate-x-1"
+                  fill="currentColor"
                   viewBox="0 0 24 24"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2.5}
-                    d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
-                  />
+                  <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                 </svg>
-                <span>Kirim Konfirmasi Kehadiran</span>
+                <span className="tracking-wide">Kirim Konfirmasi Kehadiran</span>
               </>
             )}
           </span>

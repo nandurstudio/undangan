@@ -73,27 +73,27 @@ export default function GuestbookViewer({
     switch (attendance) {
       case "HADIR":
         return {
-          label: "Hadir",
-          dotColor: "bg-emerald-500",
-          wrapper: "border-emerald-500/40 bg-emerald-50/90 text-emerald-800",
+          label: "Akan Hadir",
+          dotColor: "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]",
+          wrapper: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
         };
       case "TIDAK_HADIR":
         return {
-          label: "Tidak Hadir",
-          dotColor: "bg-rose-500",
-          wrapper: "border-rose-400/40 bg-rose-50/90 text-rose-800",
+          label: "Tidak Bisa Hadir",
+          dotColor: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.6)]",
+          wrapper: "border-rose-400/30 bg-rose-500/10 text-rose-700",
         };
       case "DIWAKILKAN":
         return {
           label: "Diwakilkan",
-          dotColor: "bg-amber-500",
-          wrapper: "border-amber-400/40 bg-amber-50/90 text-amber-800",
+          dotColor: "bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]",
+          wrapper: "border-amber-400/30 bg-amber-500/10 text-amber-700",
         };
       default:
         return {
           label: "Menunggu",
           dotColor: "bg-slate-400",
-          wrapper: "border-slate-300 bg-slate-50 text-slate-700",
+          wrapper: "border-slate-300 bg-slate-100 text-slate-600",
         };
     }
   };
