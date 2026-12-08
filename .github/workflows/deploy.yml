@@ -70,6 +70,9 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
+      - name: Generate Next.js Types
+        run: npx next typegen
+
       - name: Typecheck
         run: npm run typecheck
 
