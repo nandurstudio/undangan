@@ -113,37 +113,41 @@ jobs:
         with:
           name: undangan-release
 
-      - name: Upload Release Tarball to VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_SSH_PORT || 22 }}
-          source: "undangan-release.tar.gz"
-          target: "/tmp/undangan-deploy-${{ needs.build.outputs.target_env }}"
+      - name: Upload & Deploy via OpenSSH to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT || '22' }}
+          APP_DIR: ${{ needs.build.outputs.app_dir }}
+          PM2_NAME: ${{ needs.build.outputs.pm2_name }}
+          PORT: ${{ needs.build.outputs.port }}
+          DOMAIN: ${{ needs.build.outputs.domain }}
+          TMP_DIR: /tmp/undangan-deploy-${{ needs.build.outputs.target_env }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
-      - name: Extract, Migrate & Reload PM2 on VPS
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_SSH_PORT || 22 }}
-          script_stop: true
-          script: |
-            APP_DIR="${{ needs.build.outputs.app_dir }}"
-            PM2_NAME="${{ needs.build.outputs.pm2_name }}"
-            PORT="${{ needs.build.outputs.port }}"
-            DOMAIN="${{ needs.build.outputs.domain }}"
-            TMP_DIR="/tmp/undangan-deploy-${{ needs.build.outputs.target_env }}"
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${VPS_SSH_PORT:-22} -o StrictHostKeyChecking=no -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=6"
+          SCP_OPTS="-i ~/.ssh/deploy_key -P ${VPS_SSH_PORT:-22} -o StrictHostKeyChecking=no -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=6"
 
+          echo "Preparing remote temp dir on $VPS_HOST:${VPS_SSH_PORT:-22}..."
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "mkdir -p '$TMP_DIR'"
+
+          echo "Uploading undangan-release.tar.gz..."
+          scp $SCP_OPTS undangan-release.tar.gz "$VPS_USER@$VPS_HOST:$TMP_DIR/undangan-release.tar.gz"
+
+          echo "Extracting, migrating & reloading PM2..."
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" bash -s <<EOF
+            set -e
             echo "=========================================================="
             echo "Deploying $PM2_NAME ($DOMAIN) -> $APP_DIR (Port $PORT)"
             echo "=========================================================="
 
             mkdir -p "$APP_DIR"
-            # Pertahankan .env di server jika sudah ada
             if [ -f "$APP_DIR/.env" ]; then
               cp "$APP_DIR/.env" "$TMP_DIR/.env.bak"
             fi
@@ -161,7 +165,7 @@ jobs:
               set -a
               . ./.env
               set +a
-              if [ -n "$DATABASE_URL" ]; then
+              if [ -n "\${DATABASE_URL:-}" ]; then
                 echo "Running Prisma migrations..."
                 npx prisma migrate deploy || true
               fi
@@ -177,3 +181,8 @@ jobs:
             pm2 save
 
             echo "Deploy $PM2_NAME selesai!"
+          EOF
+
+      - name: Cleanup SSH Key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
