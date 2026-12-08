@@ -7,11 +7,14 @@ import Countdown from "@/components/invitation/Countdown";
 import GoldenSeparator from "@/components/invitation/GoldenSeparator";
 import GrammyAmbience from "@/components/invitation/GrammyAmbience";
 import GuestbookViewer from "@/components/invitation/GuestbookViewer";
+import GuestStarShowcase from "@/components/invitation/GuestStarShowcase";
 import HostShowcase from "@/components/invitation/HostShowcase";
 import ImageCardLightbox from "@/components/invitation/ImageCardLightbox";
 import InvitationShell from "@/components/invitation/InvitationShell";
 import OrnamentCard from "@/components/invitation/OrnamentCard";
 import QrLightbox from "@/components/invitation/QrLightbox";
+import QrPassesPanel from "@/components/invitation/QrPassesPanel";
+import QrRealtimeWatcher from "@/components/invitation/QrRealtimeWatcher";
 import RsvpForm from "@/components/invitation/RsvpForm";
 import Section, {
   Paper,
@@ -20,16 +23,32 @@ import Section, {
 import {
   attendanceClass,
   attendanceLabel,
+  checkRevealTime,
   getGuestbook,
   getInvitationByToken,
   getLiveStats,
 } from "@/lib/invitation";
 import { qrDataUrl } from "@/lib/qr";
+import { prisma } from "@/lib/prisma";
 import { formatDateId } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-type PageParams = { params: Promise<{ token: string }> };
+type PageParams = {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{
+    to?: string | string[];
+    adr?: string | string[];
+    s?: string | string[];
+    reveal?: string | string[];
+  }>;
+};
+
+function pickParam(value?: string | string[]) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed.slice(0, 120) : undefined;
+}
 
 const getGuest = cache(getInvitationByToken);
 
@@ -81,55 +100,188 @@ function shortDate(date: Date) {
 
 const protocolItems = [
   {
-    image: "/media/protocol/tumbler.png",
-    text: "Wajib membawa tumbler untuk yang sedang tidak berpuasa",
-  },
-  {
-    image: "/media/protocol/team.png",
-    text: "Gunakan dresscode sesuai ketentuan berupa monokrom (hitam-putih)",
-  },
-  {
+    key: "waktu",
     image: "/media/protocol/voucher.png",
-    text: "Siapkan tiket virtual ini sebagai akses masuk",
+    alt: "Hadir tepat waktu sebelum pukul 08.00 WIB",
+    content: (
+      <>
+        Mohon hadir{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          tepat waktu
+        </strong>{" "}
+        sebelum acara dimulai pada pukul{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          08.00 WIB
+        </strong>
+        .
+      </>
+    ),
   },
   {
+    key: "dresscode",
+    image: "/media/protocol/team.png",
+    alt: "Dress code Formal Attire",
+    content: (
+      <>
+        Kenakan <em>dress code</em> sesuai ketentuan, yaitu{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          Formal Attire
+        </strong>
+        .
+      </>
+    ),
+  },
+  {
+    key: "etiket",
+    image: "/media/protocol/gadget.png",
+    alt: "Siapkan tiket virtual sebagai akses masuk resmi",
+    content: (
+      <>
+        Siapkan tiket virtual ini sebagai{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          akses masuk resmi
+        </strong>{" "}
+        acara.
+      </>
+    ),
+  },
+  {
+    key: "registrasi-qr",
     image: "/media/protocol/qr-scan.png",
-    text: "Tunjukkan QR Code saat melakukan registrasi",
+    alt: "Siapkan QR Code saat memasuki venue untuk registrasi",
+    content: (
+      <>
+        Saat{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          memasuki area venue
+        </strong>{" "}
+        untuk registrasi, pastikan Anda sudah{" "}
+        <strong className="font-semibold not-italic text-[#edd58c]">
+          menyiapkan QR Code
+        </strong>{" "}
+        masing-masing.
+      </>
+    ),
   },
 ];
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageParams): Promise<Metadata> {
-  const { token } = await params;
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
   const guest = await getGuest(token);
 
   if (!guest) {
     return { title: "Undangan tidak ditemukan" };
   }
 
+  const displayName = pickParam(sp.to) ?? guest.name;
+  const displayDept = pickParam(sp.adr) ?? guest.department;
+  const eventYear = new Date(guest.event.eventDate).getFullYear();
+  const title = `${guest.event.title} ${eventYear} — ${displayName}`;
+  const description = `Undangan Resmi untuk ${displayName}${displayDept ? ` (${displayDept})` : ""} — ${guest.event.title} ${eventYear}${guest.event.subtitle ? ` (${guest.event.subtitle})` : ""}, 14 Desember 2026 di ${guest.event.venue ?? "Mercure Hotel Karawang"}.`;
+
   return {
-    title: `${guest.event.title} — ${guest.name}`,
-    description: guest.event.quote ?? undefined,
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      locale: "id_ID",
+      title,
+      description,
+      images: [
+        {
+          url: "/media/og-image.png",
+          width: 1200,
+          height: 630,
+          alt: `${guest.event.title} ${eventYear}`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/media/og-image.png"],
+    },
   };
 }
 
-export default async function InvitationPage({ params }: PageParams) {
-  const { token } = await params;
+export default async function InvitationPage({
+  params,
+  searchParams,
+}: PageParams) {
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
   const guest = await getGuest(token);
 
   if (!guest) {
     notFound();
   }
 
+  const toName = pickParam(sp.to);
+  const adrDept = pickParam(sp.adr);
+  const sessionParam = pickParam(sp.s);
+
+  const displayName = toName ?? guest.name;
+  const displayDepartment = adrDept ?? guest.department;
+  const displaySession = sessionParam ?? guest.session?.name ?? null;
+
   const { event } = guest;
-  const [guestbook, stats, qr] = await Promise.all([
+  const namedGuest =
+    token === "demo" && toName
+      ? await prisma.guest.findFirst({
+          where: {
+            eventId: event.id,
+            name: { equals: toName, mode: "insensitive" },
+          },
+          select: {
+            token: true,
+            rsvp: true,
+            checkIns: { orderBy: { checkedInAt: "desc" } },
+          },
+        })
+      : null;
+
+  const activeRsvp = token === "demo" && toName ? (namedGuest?.rsvp ?? null) : guest.rsvp;
+  const activeCheckIns =
+    token === "demo" && toName ? (namedGuest?.checkIns ?? []) : guest.checkIns;
+  const activeQrToken =
+    token === "demo" && namedGuest?.token ? namedGuest.token : guest.token;
+
+  const enabledCategories = event.enabledQrCategories ?? ["ABSENSI"];
+  const absensiEnabled = enabledCategories.includes("ABSENSI");
+  const absensiCheckIn = activeCheckIns.find((c) => c.category === "ABSENSI");
+  const extraCategories = (["MAKAN", "GIMMICK", "H_PLUS_7"] as const).filter(
+    (cat) => enabledCategories.includes(cat),
+  );
+
+  const baseAppUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+  const [guestbook, stats, qr, ...extraQrUrls] = await Promise.all([
     getGuestbook(event.id),
     getLiveStats(event.id),
-    qrDataUrl(
-      `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/scan?t=${guest.token}`,
+    qrDataUrl(`${baseAppUrl}/scan?t=${activeQrToken}&c=ABSENSI`),
+    ...extraCategories.map((cat) =>
+      qrDataUrl(`${baseAppUrl}/scan?t=${activeQrToken}&c=${cat}`),
     ),
   ]);
+
+  const extraPasses = extraCategories.map((cat, idx) => {
+    const claimed = activeCheckIns.find((c) => c.category === cat);
+    return {
+      category: cat,
+      qrSrc: extraQrUrls[idx],
+      claimedAt: claimed ? claimed.checkedInAt.toISOString() : null,
+    };
+  });
+
+  const qrRealtimeSignature = JSON.stringify({
+    enabled: [...enabledCategories].sort(),
+    claims: [...activeCheckIns]
+      .sort((a, b) => a.category.localeCompare(b.category))
+      .map((c) => `${c.category}:${c.checkedInAt.toISOString()}`),
+  });
 
   const statCards = [
     { label: "Tamu Diundang", value: stats.totalInvited },
@@ -160,14 +312,29 @@ export default async function InvitationPage({ params }: PageParams) {
       ? event.venues.map((v) => v.name.split(" - ")[0]).join(" & ")
       : event.venue;
 
+  const isKngreat = event.title.toUpperCase().includes("KNGREAT");
+  const maxGuestCount = isKngreat ? 1 : guest.invitedCount;
+  const allowDelegation = !isKngreat;
+  const showSession = !isKngreat;
+
+  // Reveal Guest Star pada Hari-H pukul 13.00 WIB (bisa di-preview lewat ?reveal=1)
+  const revealAt = new Date("2026-12-14T13:00:00+07:00");
+  const isGuestStarRevealed =
+    pickParam(sp.reveal) === "1" || checkRevealTime(revealAt);
+
   return (
     <InvitationShell>
+      <QrRealtimeWatcher
+        token={activeQrToken}
+        eventId={event.id}
+        initialSignature={qrRealtimeSignature}
+      />
       <main className="relative min-h-screen bg-[#0d0f12] text-white">
         {/* Luxury Dark Obsidian & Radial Gold Ambient Lighting */}
         <div className="fixed inset-0 pointer-events-none z-0">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#00afef]/15 via-transparent to-transparent blur-2xl" />
-          <div className="absolute top-1/3 left-1/4 w-[480px] h-[480px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#c69a2f]/10 via-transparent to-transparent blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#00afef]/8 via-transparent to-transparent blur-3xl" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[600px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#c69a2f]/18 via-transparent to-transparent blur-2xl" />
+          <div className="absolute top-1/3 left-1/4 w-[480px] h-[480px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#edd58c]/10 via-transparent to-transparent blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#c69a2f]/10 via-transparent to-transparent blur-3xl" />
           {/* Subtle noise/texture overlay */}
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.035]" />
         </div>
@@ -175,95 +342,89 @@ export default async function InvitationPage({ params }: PageParams) {
         {/* Grammy Awards Music Instruments & Golden Orbs Ambience */}
         <GrammyAmbience />
 
-        {/* Hero Section: Replikasi 100% desain logo_rat_time.png secara dinamis */}
-        <section className="snap-section relative z-10 flex h-screen h-[100dvh] flex-col items-center justify-between px-4 pt-10 pb-6 sm:pt-14 sm:pb-8 overflow-hidden">
+        {/* Hero Section */}
+        <section className="snap-section relative z-10 flex min-h-screen min-h-[100dvh] flex-col items-center justify-between px-4 pt-8 pb-5 sm:pt-14 sm:pb-8 overflow-x-clip">
           {/* Main Hero Content (Tengah Layar) */}
-          <div className="my-auto w-full max-w-xl flex flex-col items-center text-center">
+          <div className="my-auto w-full max-w-2xl flex flex-col items-center text-center">
             <div className="animate-hero-pulse flex flex-col items-center w-full">
-              {/* 1. Header Lockup: Emblem + RAT YEAR + HOST + CARE & GROWTH */}
-              <div className="flex items-center justify-center gap-4 sm:gap-6">
-                <div className="relative h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 shrink-0 drop-shadow-[0_6px_20px_rgba(0,175,239,0.4)]">
+              {/* 1. Header Lockup Centered: Golden Grammy Emblem di atas + KNGREAT 2026 & HOST di tengah */}
+              <div className="flex flex-col items-center text-center max-w-full">
+                <div className="relative h-20 w-20 sm:h-28 sm:w-28 md:h-32 md:w-32 shrink-0 drop-shadow-[0_6px_24px_rgba(198,154,47,0.5)]">
                   <Image
                     src="/media/emblem.png"
-                    alt="Emblem"
+                    alt="Grammy Gold Emblem"
                     fill
                     priority
-                    sizes="(max-width: 640px) 96px, 144px"
+                    sizes="(max-width: 640px) 80px, 128px"
                     className="object-contain"
                   />
                 </div>
 
-                <div className="flex flex-col text-left justify-center">
-                  <span className="font-sans text-4xl sm:text-6xl md:text-7xl font-black italic tracking-normal text-[#00afef] leading-none drop-shadow-[0_3px_12px_rgba(0,175,239,0.45)]">
-                    RAT {eventYear}
-                  </span>
-                  <span className="mt-2 sm:mt-2.5 font-sans text-sm sm:text-lg md:text-xl font-extrabold uppercase tracking-tight text-[#0099e8] leading-tight drop-shadow-sm">
-                    {event.hostNames}
-                  </span>
-                  <span className="mt-1 sm:mt-1.5 font-sans text-xs sm:text-sm md:text-base font-bold uppercase tracking-[0.28em] text-[#009ae8] leading-tight">
-                    CARE &amp; GROWTH
-                  </span>
-                </div>
+                <span className="mt-3 font-cinzel text-[clamp(1.75rem,7.2vw,3.75rem)] font-black tracking-wider whitespace-nowrap bg-gradient-to-r from-[#fff6d6] via-[#edd58c] to-[#c69a2f] bg-clip-text text-transparent leading-none drop-shadow-[0_4px_18px_rgba(198,154,47,0.4)]">
+                  {event.title} {eventYear}
+                </span>
+                <span className="mt-2 font-sans text-[11px] sm:text-sm md:text-base font-bold uppercase tracking-[0.24em] text-[#f6ecd4]/95 leading-tight">
+                  {event.hostNames}
+                </span>
               </div>
 
-              {/* 2. Judul Acara: RAPAT ANGGOTA TAHUNAN (Font Wedding Alex Brush, 1 Baris Elegan) */}
-              <h1 className="mt-6 sm:mt-8 font-wedding text-4xl sm:text-6xl md:text-7xl font-normal text-white whitespace-nowrap drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] tracking-wide leading-tight">
-                {event.title}
+              {/* Divider Emas Tipis */}
+              <div className="mt-5 sm:mt-6 flex items-center justify-center gap-3 w-40 sm:w-64">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c69a2f]/70" />
+                <span className="h-1.5 w-1.5 rotate-45 bg-[#edd58c] shadow-[0_0_8px_#edd58c]" />
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c69a2f]/70" />
+              </div>
+
+              {/* 2. Judul Acara: GRAMMY (Calligraphic Italic Serif yang Jelas & Elegan) */}
+              <h1 className="mt-4 sm:mt-5 font-calligraphic italic font-bold text-[clamp(2.5rem,9vw,4.5rem)] tracking-[0.16em] bg-gradient-to-r from-[#fff6d6] via-[#edd58c] to-[#c69a2f] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)] leading-none">
+                GRAMMY
               </h1>
 
-              {/* 3. Subjudul Acara: Periode Tahun Buku 2025 */}
-              {event.subtitle && (
-                <p className="mt-1 font-sans text-xs sm:text-sm md:text-base uppercase tracking-[0.28em] font-semibold text-white/90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] whitespace-nowrap">
-                  {event.subtitle}
-                </p>
-              )}
+              {/* Kepanjangan GRAMMY dengan G, R, A, M, M, Y bold (single line di semua ukuran layar) */}
+              <p className="mt-2.5 w-full max-w-none px-1 whitespace-nowrap font-sans text-[clamp(7.5px,2.4vw,15px)] font-normal tracking-[0.01em] sm:tracking-wide text-[#f6ecd4]/90 leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+                <strong className="font-extrabold text-[#edd58c]">G</strong>athering of{" "}
+                <strong className="font-extrabold text-[#edd58c]">R</strong>emarkable{" "}
+                <strong className="font-extrabold text-[#edd58c]">A</strong>chievements,{" "}
+                <strong className="font-extrabold text-[#edd58c]">M</strong>otivation &amp;{" "}
+                <strong className="font-extrabold text-[#edd58c]">M</strong>eaningful{" "}
+                <strong className="font-extrabold text-[#edd58c]">Y</strong>ear
+              </p>
 
-              {/* 4. Detail Acara Dinamis (Tanggal, Waktu, Tempat - Rata Kiri & Sejajar) */}
-              <div className="mt-8 sm:mt-10 flex flex-col items-start gap-4 sm:gap-5 w-fit mx-auto px-4">
+              {/* 4. Detail Acara Dinamis (Tanggal, Waktu, Tempat — Gold Luxury Card) */}
+              <div className="mt-6 sm:mt-8 flex flex-col items-start gap-3 sm:gap-4 w-full max-w-[340px] sm:max-w-fit mx-auto rounded-2xl border border-[#c69a2f]/40 bg-gradient-to-b from-black/55 to-[#14110a]/75 px-4 py-3.5 sm:px-7 sm:py-5 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(237,213,140,0.12)]">
                 {/* Tanggal */}
-                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
-                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
-                    <Image
-                      src="/media/icon_date.png"
-                      alt="Tanggal"
-                      fill
-                      sizes="(max-width: 640px) 24px, 28px"
-                      className="object-contain brightness-110"
-                    />
-                  </div>
-                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#eadbda] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                <div className="flex items-center justify-start gap-3 text-white/95">
+                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </span>
+                  <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
                     {eventDateFormatted}
                   </span>
                 </div>
 
                 {/* Waktu */}
-                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
-                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
-                    <Image
-                      src="/media/icon_time.png"
-                      alt="Waktu"
-                      fill
-                      sizes="(max-width: 640px) 24px, 28px"
-                      className="object-contain brightness-110"
-                    />
-                  </div>
-                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#a7dcf3] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                <div className="flex items-center justify-start gap-3 text-white/95">
+                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </span>
+                  <span className="font-display text-sm sm:text-lg md:text-xl font-bold tracking-wider text-[#edd58c] text-left">
                     {eventTimeFormatted}
                   </span>
                 </div>
 
                 {/* Tempat / Lokasi */}
-                <div className="flex items-center justify-start gap-3.5 sm:gap-4 text-white/95">
-                  <div className="relative h-6 w-6 sm:h-7 sm:w-7 shrink-0 drop-shadow">
-                    <Image
-                      src="/media/icon_venue.png"
-                      alt="Lokasi"
-                      fill
-                      sizes="(max-width: 640px) 24px, 28px"
-                      className="object-contain brightness-110"
-                    />
-                  </div>
-                  <span className="font-sans text-base sm:text-lg md:text-xl font-semibold tracking-wide text-[#ecc5c0] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap text-left">
+                <div className="flex items-center justify-start gap-3 text-white/95">
+                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </span>
+                  <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
                     {venueSummary}
                   </span>
                 </div>
@@ -302,19 +463,19 @@ export default async function InvitationPage({ params }: PageParams) {
                 Undangan Spesial
               </span>
 
-              <p className="mt-[1cqw] font-wedding text-2xl sm:text-3xl md:text-4xl text-[#00afef] leading-tight drop-shadow-sm">
+              <p className="mt-[1cqw] font-wedding text-2xl sm:text-3xl md:text-4xl text-[#917c52] leading-tight drop-shadow-sm">
                 Kepada Bapak/Ibu/Saudara/i,
               </p>
 
               <h2 className="mt-[0.5cqw] font-display italic font-bold text-red-ink break-words leading-tight text-[clamp(26px,8cqw,46px)] drop-shadow-[0_2px_12px_rgba(235,28,39,0.18)]">
-                {guest.name}
+                {displayName}
               </h2>
 
-              {guest.department && (
+              {displayDepartment && (
                 <div className="mt-[0.5cqw] inline-flex items-center gap-2">
                   <span className="h-px w-5 bg-gradient-to-r from-transparent to-[#c69a2f]/60" />
                   <p className="font-sans font-semibold uppercase tracking-wider text-muted text-[clamp(11px,3.2cqw,15px)]">
-                    {guest.department}
+                    {displayDepartment}
                   </p>
                   <span className="h-px w-5 bg-gradient-to-l from-transparent to-[#c69a2f]/60" />
                 </div>
@@ -325,40 +486,63 @@ export default async function InvitationPage({ params }: PageParams) {
             <div className="flex flex-col items-center w-full my-auto py-[1cqw]">
               <p className="leading-snug text-ink/90 font-serif text-[clamp(13px,3.7cqw,18px)] max-w-[94%]">
                 Dengan penuh rasa hormat &amp; sukacita, kami mengundang Anda untuk berkenan hadir pada agenda{" "}
-                <span className="font-bold text-[#0099e8]">{event.title}</span>
+                <span className="font-bold text-[#917c52]">{event.title}</span>
                 {event.subtitle ? ` ${event.subtitle}` : ""}.
               </p>
 
               <p className="mt-[1.5cqw] font-sans text-muted leading-snug text-[clamp(11px,3.2cqw,15px)]">
-                Akses virtual — silakan tunjukkan QR Code berikut saat registrasi:
+                {absensiEnabled
+                  ? absensiCheckIn
+                    ? "QR Absensi Anda sudah diproses:"
+                    : "Akses virtual — silakan tunjukkan QR Code berikut saat registrasi:"
+                  : "Akses QR registrasi akan dibuka oleh panitia saat acara."}
               </p>
 
-              <QrLightbox
-                qrSrc={qr}
-                guestName={guest.name}
-                sessionName={guest.session?.name ?? "Sesi 1"}
-              />
+              {absensiEnabled && (
+                <QrLightbox
+                  qrSrc={qr}
+                  guestName={displayName}
+                  sessionName={showSession ? (displaySession ?? "Sesi 1") : undefined}
+                  disabled={Boolean(absensiCheckIn)}
+                  claimedLabel="Sudah Check-in"
+                />
+              )}
             </div>
 
             {/* Sesi & Status Check-in */}
             <div className="flex flex-col items-center w-full pb-[1cqw]">
-              <p className="font-sans text-[clamp(12px,3.4cqw,15px)] font-medium text-ink/80">
-                Sesi: <span className="font-bold text-ink">{guest.session?.name ?? "Belum ditentukan"}</span>
-              </p>
+              {showSession && (
+                <p className="font-sans text-[clamp(12px,3.4cqw,15px)] font-medium text-ink/80">
+                  Sesi: <span className="font-bold text-ink">{displaySession ?? "Belum ditentukan"}</span>
+                </p>
+              )}
 
-              {guest.checkIns.length > 0 && (
+              {absensiCheckIn && (
                 <div className="mt-[1cqw] inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-0.5 shadow-sm">
                   <svg className="h-3 w-3 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
                   <span className="font-sans font-semibold text-emerald-700 text-[clamp(11px,3cqw,13px)]">
-                    Sudah check-in ({shortDate(guest.checkIns[0].checkedInAt)})
+                    Sudah check-in ({shortDate(absensiCheckIn.checkedInAt)})
                   </span>
                 </div>
               )}
             </div>
           </Paper>
         </Section>
+
+        {/* E-Voucher & Akses Sesi Tambahan (Makan, Gimmick, H+7 — dikontrol Admin) */}
+        {extraPasses.length > 0 && (
+          <Section>
+            <div className="text-center">
+              <SectionTitle>E-Voucher &amp; Akses Sesi</SectionTitle>
+              <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm font-serif italic text-white/75">
+                Tunjukkan QR Code di bawah ini kepada panitia untuk penukaran fasilitas acara.
+              </p>
+              <QrPassesPanel guestName={displayName} passes={extraPasses} />
+            </div>
+          </Section>
+        )}
 
         {/* Reservasi + guestbook */}
         <Section>
@@ -370,15 +554,18 @@ export default async function InvitationPage({ params }: PageParams) {
             <OrnamentCard variant="light" className="p-5 sm:p-7 backdrop-blur-md">
               <RsvpForm
                 token={guest.token}
-                invitedCount={guest.invitedCount}
+                invitedCount={maxGuestCount}
+                allowDelegation={allowDelegation}
+                guestName={token === "demo" ? toName : undefined}
+                guestDepartment={token === "demo" ? adrDept : undefined}
                 initial={
-                  guest.rsvp
+                  activeRsvp
                     ? {
-                        attendance: guest.rsvp.attendance,
-                        guestCount: guest.rsvp.guestCount,
-                        wish: guest.rsvp.wish,
-                        delegateNik: guest.rsvp.delegateNik,
-                      }
+                      attendance: activeRsvp.attendance,
+                      guestCount: activeRsvp.guestCount,
+                      wish: activeRsvp.wish,
+                      delegateNik: activeRsvp.delegateNik,
+                    }
                     : null
                 }
               />
@@ -411,6 +598,26 @@ export default async function InvitationPage({ params }: PageParams) {
           </div>
         </Section>
 
+        {/* Special Guest Star (di atas Section MC) */}
+        <Section>
+          <div className="text-center w-full">
+            <SectionTitle>Special Guest Star</SectionTitle>
+
+            <GuestStarShowcase
+              revealed={isGuestStarRevealed}
+              revealAtIso={revealAt.toISOString()}
+              silhouetteSrc="/media/gueststar-silhouette.png"
+              guestStarSrc={isGuestStarRevealed ? "/media/gueststar.png" : undefined}
+              guestStarName={isGuestStarRevealed ? "Aldi Taher" : undefined}
+              guestStarRole={
+                isGuestStarRevealed
+                  ? "Aktor, Musisi & Entertainer Indonesia"
+                  : undefined
+              }
+            />
+          </div>
+        </Section>
+
         {/* Host */}
         <Section>
           <div className="text-center w-full">
@@ -418,9 +625,12 @@ export default async function InvitationPage({ params }: PageParams) {
 
             <HostShowcase
               src="/media/hosts.png"
-              alt="Host acara"
-              hostNames={event.hostNames}
-              quote={event.quote}
+              alt="Yeremia Albert & Fransisca Anggi"
+              hosts={[
+                { src: "/media/mc-male-tuxedo.png", alt: "Yeremia Albert" },
+                { src: "/media/mc-female-gown.png", alt: "Fransisca Anggi" },
+              ]}
+              hostNames="Yeremia Albert & Fransisca Anggi"
             />
           </div>
         </Section>
@@ -429,12 +639,12 @@ export default async function InvitationPage({ params }: PageParams) {
         <Section>
           <div className="text-center">
             <div
-              className="bg-[url(/media/separator.png)] bg-contain bg-top bg-no-repeat pb-14 font-display text-4xl text-[#edd58c] drop-shadow-[0_4px_16px_rgba(198,154,47,0.4)] sm:text-5xl"
+              className="mx-auto w-fit bg-[url(/media/separator.png)] bg-contain bg-top bg-no-repeat px-6 pb-8 sm:pb-9 font-display text-3xl text-[#edd58c] drop-shadow-[0_4px_16px_rgba(198,154,47,0.4)] sm:text-4xl"
             >
               {bigDate(event.eventDate)}
             </div>
 
-            <p className="mt-2 text-sm text-[#00afef] font-semibold tracking-wide">
+            <p className="mt-1 text-sm text-[#edd58c] font-semibold tracking-wide">
               {formatDateId(event.eventDate, true)} WIB
             </p>
 
@@ -457,9 +667,9 @@ export default async function InvitationPage({ params }: PageParams) {
             <div className="mx-auto mt-8 max-w-xl">
               <ImageCardLightbox
                 src="/media/schedule.png"
-                alt="Susunan Acara RAT 2026"
-                width={1200}
-                height={1600}
+                alt="Susunan Acara KNGREAT 2026"
+                width={1024}
+                height={1224}
                 className="w-full"
               />
             </div>
@@ -471,7 +681,11 @@ export default async function InvitationPage({ params }: PageParams) {
           <React.Fragment key={venue.id}>
             <Section>
               <div className="text-center">
-                <SectionTitle>Lokasi {index + 1}</SectionTitle>
+                <SectionTitle>
+                  {event.venues.length > 1
+                    ? `Lokasi Acara ${index + 1}`
+                    : "Lokasi Acara"}
+                </SectionTitle>
 
                 <p className="mt-4 text-sm leading-relaxed text-white/90 font-serif">
                   <strong className="text-[#edd58c] text-base font-sans">{venue.name}</strong>
@@ -484,7 +698,7 @@ export default async function InvitationPage({ params }: PageParams) {
                     href={venue.mapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="btn-shimmer mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#00afef]/60 bg-[#00afef]/20 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#a7dcf3] shadow-md transition-all duration-300 hover:scale-105 hover:bg-[#00afef]/30 hover:text-white cursor-pointer"
+                    className="btn-shimmer mt-3.5 inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/60 bg-[#c69a2f]/20 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#edd58c] shadow-md transition-all duration-300 hover:scale-105 hover:bg-[#c69a2f]/30 hover:text-white cursor-pointer"
                   >
                     <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -509,6 +723,38 @@ export default async function InvitationPage({ params }: PageParams) {
                     </div>
                   )}
                 </div>
+
+                {index === 0 && (
+                  <div className="mt-6 w-full">
+                    <p className="mb-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#edd58c]">
+                      Denah Lokasi &amp; Area Parkir
+                    </p>
+                    <ImageCardLightbox
+                      src="/media/denah-lokasi.png"
+                      alt="Denah Lokasi Acara KNGREAT 2026 - Mercure Hotels Karawang"
+                      width={1329}
+                      height={940}
+                      className="w-full"
+                      enableZoomPan
+                      downloadFileName="denah-lokasi-kngreat-2026.png"
+                    />
+                    <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
+                      <p className="text-[11px] font-serif italic text-white/70">
+                        Ketuk gambar untuk memperbesar, pinch zoom, &amp; geser denah
+                      </p>
+                      <a
+                        href="/media/denah-lokasi.png"
+                        download="denah-lokasi-kngreat-2026.png"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/60 bg-[#c69a2f]/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#edd58c] transition hover:bg-[#c69a2f]/30 hover:text-white cursor-pointer"
+                      >
+                        <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                        </svg>
+                        Unduh Denah
+                      </a>
+                    </div>
+                  </div>
+                )}
               </div>
             </Section>
           </React.Fragment>
@@ -519,20 +765,20 @@ export default async function InvitationPage({ params }: PageParams) {
           <div className="text-center">
             <SectionTitle>Protokol Acara</SectionTitle>
             <p className="mx-auto mt-3 max-w-lg text-sm font-serif italic leading-relaxed text-white/80">
-              Demi kelancaran &amp; kenyamanan bersama, mohon mengikuti ketentuan tata tertib berikut:
+              Demi kelancaran dan kenyamanan bersama, mohon perhatikan ketentuan tata tertib berikut:
             </p>
 
             <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {protocolItems.map((item) => (
                 <OrnamentCard
-                  key={item.text}
+                  key={item.key}
                   variant="dark"
                   className="flex items-center gap-4 text-left p-4 sm:p-5 transition-transform hover:-translate-y-1"
                 >
                   <div className="relative shrink-0">
                     <ImageCardLightbox
                       src={item.image}
-                      alt={item.text}
+                      alt={item.alt}
                       width={120}
                       height={120}
                       className="w-16 h-16 rounded-2xl bg-black/40 p-2"
@@ -541,10 +787,104 @@ export default async function InvitationPage({ params }: PageParams) {
                     />
                   </div>
                   <p className="text-sm font-serif italic leading-relaxed text-white/95">
-                    {item.text}
+                    {item.content}
                   </p>
                 </OrnamentCard>
               ))}
+
+              {/* Tumbler & Goodie Bag */}
+              <OrnamentCard
+                variant="dark"
+                className="sm:col-span-2 flex items-center gap-4 text-left p-4 sm:p-5 transition-transform hover:-translate-y-1"
+              >
+                <div className="relative shrink-0">
+                  <ImageCardLightbox
+                    src="/media/protocol/tumbler.png"
+                    alt="Peserta dianjurkan membawa botol minum (tumbler) dan goodie bag pribadi"
+                    width={120}
+                    height={120}
+                    className="w-16 h-16 rounded-2xl bg-black/40 p-2"
+                    imageClassName="object-contain"
+                    hasOrnament={false}
+                  />
+                </div>
+                <p className="text-sm font-serif italic leading-relaxed text-white/95">
+                  Peserta dianjurkan membawa{" "}
+                  <strong className="font-semibold not-italic text-[#edd58c]">
+                    botol minum (tumbler)
+                  </strong>{" "}
+                  dan{" "}
+                  <strong className="font-semibold not-italic text-[#edd58c]">
+                    goodie bag pribadi
+                  </strong>
+                  .
+                </p>
+              </OrnamentCard>
+
+              {/* Pengambilan Lunch */}
+              <OrnamentCard
+                variant="dark"
+                className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 text-left p-4 sm:p-6 transition-transform hover:-translate-y-1"
+              >
+                <div className="relative shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl bg-black/40 border border-[#c69a2f]/30 text-[#edd58c]">
+                  <svg
+                    className="w-8 h-8"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                    <path d="M7 2v20" />
+                    <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-cinzel text-sm sm:text-base font-bold uppercase tracking-[0.12em] text-[#edd58c]">
+                    Ketentuan Pengambilan Lunch
+                  </h3>
+                  <ol className="mt-2 space-y-1.5 text-sm font-serif italic leading-relaxed text-white/95 list-[lower-alpha] pl-5">
+                    <li>
+                      Sistem penyajian menggunakan{" "}
+                      <strong className="font-semibold not-italic text-[#edd58c]">
+                        Buffet / Prasmanan
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      Setiap peserta hanya berhak atas{" "}
+                      <strong className="font-semibold not-italic text-[#edd58c]">
+                        1 (satu) <em>dinner plate</em>
+                      </strong>{" "}
+                      melalui{" "}
+                      <strong className="font-semibold not-italic text-[#edd58c]">
+                        Scan QR Code
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      Dianjurkan mengambil makanan{" "}
+                      <strong className="font-semibold not-italic text-[#edd58c]">
+                        secukupnya sesuai kebutuhan
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      Setelah selesai makan, silakan letakkan piring kotor di{" "}
+                      <strong className="font-semibold not-italic text-[#edd58c]">
+                        tempat yang telah disediakan
+                      </strong>{" "}
+                      (
+                      <strong className="font-semibold not-italic text-[#f6ad55]">
+                        tidak diperkenankan
+                      </strong>{" "}
+                      menyimpannya di bawah kursi).
+                    </li>
+                  </ol>
+                </div>
+              </OrnamentCard>
             </div>
           </div>
         </Section>

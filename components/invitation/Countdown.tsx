@@ -38,12 +38,17 @@ export default function Countdown({ targetIso }: { targetIso: string }) {
   const [remaining, setRemaining] = useState<Remaining | null>(null);
 
   useEffect(() => {
-    setRemaining(getRemaining(target));
+    const initTimer = window.setTimeout(() => {
+      setRemaining(getRemaining(target));
+    }, 0);
     const timer = window.setInterval(() => {
       setRemaining(getRemaining(target));
     }, 1000);
 
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(timer);
+    };
   }, [target]);
 
   return (

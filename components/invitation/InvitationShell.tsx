@@ -3,6 +3,82 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+type TearPhase = "idle" | "slicing" | "split" | "fadeSlice" | "fadePaper";
+
+const PAPER_GRAIN_SVG =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E\")";
+
+/**
+ * Overlay permukaan tiket: glare bertekstur kertas kasar (generated paper grain) dan shading 3D dinamis.
+ */
+function TicketSurfaceOverlay({
+  tilt,
+  active,
+}: {
+  tilt: { rotateX: number; rotateY: number };
+  active: boolean;
+}) {
+  const lightX = 50 - tilt.rotateY * 2.5;
+  const lightY = 50 - tilt.rotateX * 2.5;
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        WebkitMaskImage: "url(/media/ticket.png)",
+        maskImage: "url(/media/ticket.png)",
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+      }}
+      className="absolute inset-0 pointer-events-none overflow-hidden bg-transparent"
+    >
+      {/* 1. Hover Shimmer Sweep */}
+      <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/30 to-white/0 transition-transform duration-1000 ease-out group-hover:translate-x-full pointer-events-none" />
+
+      {/* 2. Dynamic 3D Glare dengan Tekstur Kertas Kasar (Generated Paper Grain) */}
+      <div
+        style={{
+          opacity: active ? 1 : 0,
+        }}
+        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
+      >
+        <div
+          style={{
+            background: `radial-gradient(circle at ${lightX}% ${lightY}%, rgba(255,248,230,0.3) 0%, rgba(255,235,190,0.1) 34%, rgba(255,255,255,0) 64%)`,
+          }}
+          className="absolute inset-0"
+        />
+        {/* Paper grain memecah pantulan glare agar terasa berserat kertas kasar */}
+        <div
+          style={{
+            backgroundImage: PAPER_GRAIN_SVG,
+            backgroundRepeat: "repeat",
+            backgroundSize: "180px 180px",
+            mixBlendMode: "overlay",
+            WebkitMaskImage: `radial-gradient(circle at ${lightX}% ${lightY}%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.35) 38%, rgba(0,0,0,0) 68%)`,
+            maskImage: `radial-gradient(circle at ${lightX}% ${lightY}%, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.35) 38%, rgba(0,0,0,0) 68%)`,
+            opacity: 0.5,
+          }}
+          className="absolute inset-0"
+        />
+      </div>
+
+      {/* 3. Ambient surface light & shadow reacting to tilt angle */}
+      <div
+        style={{
+          background: `linear-gradient(${115 + tilt.rotateY * 3}deg, rgba(255,255,255,0.08) 0%, transparent 45%, rgba(0,0,0,0.12) 100%)`,
+          opacity: active ? 0.9 : 0.35,
+        }}
+        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
+      />
+    </div>
+  );
+}
+
 export default function InvitationShell({
   children,
 }: {
@@ -10,10 +86,56 @@ export default function InvitationShell({
 }) {
   const [opened, setOpened] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [isTorn, setIsTorn] = useState(false);
+  const [tearPhase, setTearPhase] = useState<TearPhase>("idle");
+  const isTorn = tearPhase !== "idle";
+  const isSplit =
+    tearPhase === "split" || tearPhase === "fadeSlice" || tearPhase === "fadePaper";
+  const isPaperFading = tearPhase === "fadePaper";
   const [playing, setPlaying] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [showTrackInfo, setShowTrackInfo] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tearAudioRef = useRef<HTMLAudioElement | null>(null);
+  const timeoutsRef = useRef<number[]>([]);
+  const fadeRafRef = useRef<number | null>(null);
+  const trackTimerRef = useRef<number | null>(null);
+
+  function triggerTrackInfo() {
+    if (trackTimerRef.current !== null) {
+      window.clearTimeout(trackTimerRef.current);
+    }
+    setShowTrackInfo(true);
+    trackTimerRef.current = window.setTimeout(() => {
+      setShowTrackInfo(false);
+      trackTimerRef.current = null;
+    }, 4200);
+  }
+
+  function fadeAudioTo(targetVol: number, durationMs: number, onComplete?: () => void) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (fadeRafRef.current !== null) {
+      cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = null;
+    }
+    const startVol = audio.volume;
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min((now - startTime) / durationMs, 1);
+      // Smooth ease-in-out volume curve
+      const ease = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      if (audioRef.current) {
+        audioRef.current.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ease));
+      }
+      if (progress < 1) {
+        fadeRafRef.current = requestAnimationFrame(step);
+      } else {
+        fadeRafRef.current = null;
+        onComplete?.();
+      }
+    };
+    fadeRafRef.current = requestAnimationFrame(step);
+  }
 
   // Interactive Drag, Pinch Zoom & 3D Tilt State
   const [scale, setScale] = useState(1);
@@ -36,6 +158,23 @@ export default function InvitationShell({
   const targetFloatYRef = useRef<number>(0);
   const currentFloatYRef = useRef<number>(0);
   const rafIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!opened) return;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const atBottom =
+        window.innerHeight + y >= document.documentElement.scrollHeight - 140;
+      setShowScrollTop(y > 320 && !atBottom);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [opened]);
 
   // Cinematic Smooth Section-by-Section Snapping Controller
   // Menggunakan RAF + custom cubic-bezier (easeInOutCubic) untuk glide yang halus seperti sutra di Desktop
@@ -358,69 +497,87 @@ export default function InvitationShell({
   };
 
   function openInvitation() {
-    // 1. Play realistic calm & smooth paper tearing sound effect instantly
+    if (tearPhase !== "idle") return;
+
+    // 1. Play realistic paper tearing sound effect
     if (tearAudioRef.current) {
       tearAudioRef.current.currentTime = 0;
       tearAudioRef.current.volume = 0.85;
       tearAudioRef.current.play().catch(() => { });
     }
 
-    // 2. Trigger realistic perforation rip split on right easy-tear line
-    setIsTorn(true);
+    // 2. Sequence: papper utuh -> slice -> kepotong -> fade effect slice -> fade kertas -> page kebuka
+    setTearPhase("slicing");
 
-    // 3. Beri jeda waktu yang cukup agar efek sobekan terasa nyata dan tidak tabrakan dengan musik
-    // Setelah sobekan selesai lepas (~1.1 detik), mulai alunan musik pernikahan secara lembut
-    window.setTimeout(() => {
+    const schedule = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(fn, ms);
+      timeoutsRef.current.push(id);
+    };
+
+    // Kepotong (kertas terbelah di garis perforasi 74%)
+    schedule(() => {
+      setTearPhase("split");
+    }, 420);
+
+    // Fade effect slice (garis slice memudar lebih dulu)
+    schedule(() => {
+      setTearPhase("fadeSlice");
+    }, 920);
+
+    // Fade kertas + mulai alunan musik lembut
+    schedule(() => {
+      setTearPhase("fadePaper");
+
       if (audioRef.current) {
         audioRef.current.volume = 0;
         audioRef.current
           .play()
           .then(() => {
             setPlaying(true);
-            // Smooth volume fade-in untuk musik
-            let vol = 0;
-            const fadeInTimer = window.setInterval(() => {
-              vol += 0.05;
-              if (audioRef.current && vol <= 0.8) {
-                audioRef.current.volume = Number(vol.toFixed(2));
-              } else {
-                window.clearInterval(fadeInTimer);
-              }
-            }, 60);
+            fadeAudioTo(0.8, 950);
+            triggerTrackInfo();
           })
           .catch(() => setPlaying(false));
       }
-    }, 1150);
+    }, 1320);
 
-    // 4. Transisi penutup halaman cover secara sinematik & tenang (tidak terburu-buru)
-    window.setTimeout(() => {
+    // Page kebuka (cover memudar & halaman undangan tampil)
+    schedule(() => {
       setClosing(true);
-    }, 1300);
+    }, 1850);
 
-    window.setTimeout(() => {
+    schedule(() => {
       setOpened(true);
-    }, 2000);
+    }, 2550);
   }
 
   function toggleMusic() {
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (audio.paused) {
+    if (audio.paused || !playing) {
+      if (audio.paused) audio.volume = 0;
       audio
         .play()
-        .then(() => setPlaying(true))
+        .then(() => {
+          setPlaying(true);
+          fadeAudioTo(0.8, 700);
+          triggerTrackInfo();
+        })
         .catch(() => setPlaying(false));
     } else {
-      audio.pause();
       setPlaying(false);
+      setShowTrackInfo(false);
+      fadeAudioTo(0, 550, () => {
+        audioRef.current?.pause();
+      });
     }
   }
 
   return (
     <div className="relative">
-      <audio ref={audioRef} src="/audio/music.mp3" loop preload="auto" />
-      <audio ref={tearAudioRef} src="/audio/paper-tear.wav" preload="auto" />
+      <audio ref={audioRef} src="/audio/music.m4a" loop preload="auto" />
+      <audio ref={tearAudioRef} src="/audio/paper-tear.mp3" preload="auto" />
 
       <div className={opened ? "" : "h-screen overflow-hidden"}>{children}</div>
 
@@ -430,7 +587,7 @@ export default function InvitationShell({
             ? "pointer-events-none opacity-0 blur-md scale-105"
             : "opacity-100 scale-100"
             }`}
-          style={{ backgroundImage: "url(/media/cover.jpg)" }}
+          style={{ backgroundImage: "url(/media/cover-paper.jpg)" }}
         >
           {/* Subtle dark backdrop & romantic radial vignette */}
           <div className="absolute inset-0 bg-black/25 backdrop-blur-[2px]" />
@@ -439,20 +596,20 @@ export default function InvitationShell({
           {/* Modal Container: Flex column fitting viewport height strictly without scrolling */}
           <div className="relative z-10 flex h-full max-h-[98dvh] w-full max-w-7xl flex-col items-center justify-between text-center select-text px-4 pt-3 pb-6 sm:pb-8">
 
-            {/* Top Section: "The Wedding of" tepat 50% di tengah antara batas atas layar dan tiket */}
-            <div className="flex flex-1 items-center justify-center shrink-0 z-20 cursor-text select-text py-2">
-              <div className="space-y-1">
-                <span className="block font-wedding text-5xl text-gold-soft drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] sm:text-6xl md:text-7xl lg:text-8xl leading-none">
-                  The Wedding of
+            {/* Top Section: Heading & Subtitle */}
+            <div className="flex flex-1 items-center justify-center shrink-0 z-20 cursor-text select-text py-2 px-2">
+              <div className="space-y-1.5">
+                <span className="block font-cinzel text-[clamp(1.65rem,6.8vw,4rem)] font-bold uppercase tracking-[0.12em] text-[#f6ecd4] drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] leading-tight">
+                  You Are Invited
                 </span>
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.3em] text-white/90 drop-shadow sm:text-xs md:text-sm">
-                  Undangan Spesial & Kehadiran
+                <p className="font-sans text-[10px] sm:text-xs md:text-sm font-semibold uppercase tracking-[0.2em] sm:tracking-[0.28em] text-[#edd58c]/90 drop-shadow">
+                  Undangan Resmi &bull; KNGREAT 2026
                 </p>
               </div>
             </div>
 
-            {/* Center Ticket: 3D Perspective Card Container with Floating Animation & Realistic Paper Tear Split */}
-            <div className="shrink-0 w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl flex items-center justify-center my-auto py-1 sm:py-2 [perspective:1100px]">
+            {/* Center Ticket: 3D Perspective Card Container (Element Tertinggi z-30 saat drag/zoom) */}
+            <div className="relative z-30 shrink-0 w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl flex items-center justify-center my-auto py-1 sm:py-2 [perspective:1100px]">
               {/* Floating ambient animation wrapper with realistic 3D floor shadow */}
               <div className="w-full flex items-center justify-center relative">
                 {/* Dynamic 3D Physical Floor Shadow (berada di belakang tiket dan bereaksi dinamis terhadap sudut tilt) */}
@@ -493,13 +650,15 @@ export default function InvitationShell({
                   <div
                     style={{
                       clipPath: "polygon(0% 0%, 74% 0%, 73.7% 14%, 74.3% 28%, 73.8% 42%, 74.2% 56%, 73.7% 70%, 74.3% 84%, 74% 100%, 0% 100%)",
-                      transform: isTorn
-                        ? "translate3d(-35px, 15px, 20px) rotate(-2deg)"
+                      transform: isSplit
+                        ? "translate3d(-32px, 12px, 20px) rotate(-2deg)"
                         : "none",
-                      opacity: isTorn ? 0 : 1,
-                      transition: isTorn
-                        ? "transform 1.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.9s cubic-bezier(0.4, 0, 1, 1) 0.35s"
-                        : "none",
+                      opacity: isPaperFading ? 0 : 1,
+                      transition: isPaperFading
+                        ? "transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.55s ease-out"
+                        : isSplit
+                          ? "transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1)"
+                          : "none",
                     }}
                     className="absolute inset-0 flex items-center justify-center will-change-transform"
                   >
@@ -513,52 +672,26 @@ export default function InvitationShell({
                       className="object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.28)] drop-shadow-[0_3px_6px_rgba(0,0,0,0.16)] pointer-events-none select-none"
                     />
 
-                    {/* Left Shimmer Glare & Dynamic Surface Shading */}
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        WebkitMaskImage: "url(/media/ticket.png)",
-                        maskImage: "url(/media/ticket.png)",
-                        WebkitMaskSize: "contain",
-                        maskSize: "contain",
-                        WebkitMaskRepeat: "no-repeat",
-                        maskRepeat: "no-repeat",
-                        WebkitMaskPosition: "center",
-                        maskPosition: "center",
-                      }}
-                      className="absolute inset-0 pointer-events-none overflow-hidden bg-transparent"
-                    >
-                      <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/35 to-white/0 transition-transform duration-1000 ease-out group-hover:translate-x-full pointer-events-none" />
-                      {/* Dynamic 3D lighting reflection sheen */}
-                      <div
-                        style={{
-                          background: `radial-gradient(circle at ${50 - tilt.rotateY * 2.5}% ${50 - tilt.rotateX * 2.5}%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 60%)`,
-                          opacity: isHovering || isDragging ? 1 : 0,
-                        }}
-                        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
-                      />
-                      {/* Ambient surface light & shadow reacting to tilt angle */}
-                      <div
-                        style={{
-                          background: `linear-gradient(${115 + tilt.rotateY * 3}deg, rgba(255,255,255,0.08) 0%, transparent 45%, rgba(0,0,0,0.12) 100%)`,
-                          opacity: isHovering || isDragging ? 0.9 : 0.35,
-                        }}
-                        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
-                      />
-                    </div>
+                    {/* Left Emboss, Paper-Grain Glare & Dynamic Surface Shading */}
+                    <TicketSurfaceOverlay
+                      tilt={tilt}
+                      active={isHovering || isDragging}
+                    />
                   </div>
 
                   {/* --- SISI KANAN TIKET (Right Torn Piece - Stub Perforasi 74%) --- */}
                   <div
                     style={{
                       clipPath: "polygon(74% 0%, 100% 0%, 100% 100%, 74% 100%, 74.3% 84%, 73.7% 70%, 74.2% 56%, 73.8% 42%, 74.3% 28%, 73.7% 14%)",
-                      transform: isTorn
-                        ? "translate3d(150px, -45px, 80px) rotate(18deg) scale(0.95)"
+                      transform: isSplit
+                        ? "translate3d(130px, -36px, 60px) rotate(14deg) scale(0.95)"
                         : "none",
-                      opacity: isTorn ? 0 : 1,
-                      transition: isTorn
-                        ? "transform 1.2s cubic-bezier(0.2, 0.8, 0.25, 1), opacity 0.85s cubic-bezier(0.4, 0, 1, 1) 0.35s"
-                        : "none",
+                      opacity: isPaperFading ? 0 : 1,
+                      transition: isPaperFading
+                        ? "transform 1.1s cubic-bezier(0.2, 0.8, 0.25, 1), opacity 0.55s ease-out"
+                        : isSplit
+                          ? "transform 0.75s cubic-bezier(0.2, 0.8, 0.25, 1)"
+                          : "none",
                     }}
                     className="absolute inset-0 flex items-center justify-center will-change-transform"
                   >
@@ -572,47 +705,33 @@ export default function InvitationShell({
                       className="object-contain drop-shadow-[0_12px_22px_rgba(0,0,0,0.28)] drop-shadow-[0_3px_6px_rgba(0,0,0,0.16)] pointer-events-none select-none"
                     />
 
-                    {/* Right Shimmer Glare & Dynamic Surface Shading */}
+                    {/* Right Emboss, Paper-Grain Glare & Dynamic Surface Shading */}
+                    <TicketSurfaceOverlay
+                      tilt={tilt}
+                      active={isHovering || isDragging}
+                    />
+                  </div>
+
+                  {/* Efek Slash Tajam di Kedua Ujung di Garis Perforasi 74% */}
+                  {isTorn && (
                     <div
                       aria-hidden="true"
                       style={{
-                        WebkitMaskImage: "url(/media/ticket.png)",
-                        maskImage: "url(/media/ticket.png)",
-                        WebkitMaskSize: "contain",
-                        maskSize: "contain",
-                        WebkitMaskRepeat: "no-repeat",
-                        maskRepeat: "no-repeat",
-                        WebkitMaskPosition: "center",
-                        maskPosition: "center",
+                        left: "74%",
+                        animation: "slice-sweep 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                        opacity: tearPhase === "fadeSlice" || tearPhase === "fadePaper" ? 0 : 1,
+                        transition: "opacity 0.4s ease-out",
+                        filter: "drop-shadow(0 0 8px rgba(255,235,160,0.9))",
                       }}
-                      className="absolute inset-0 pointer-events-none overflow-hidden bg-transparent"
+                      className="absolute top-[4%] bottom-[4%] w-[5px] -translate-x-1/2 pointer-events-none z-30"
                     >
-                      <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-white/0 via-white/35 to-white/0 transition-transform duration-1000 ease-out group-hover:translate-x-full pointer-events-none" />
-                      {/* Dynamic 3D lighting reflection sheen */}
                       <div
                         style={{
-                          background: `radial-gradient(circle at ${50 - tilt.rotateY * 2.5}% ${50 - tilt.rotateX * 2.5}%, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 60%)`,
-                          opacity: isHovering || isDragging ? 1 : 0,
+                          clipPath: "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)",
                         }}
-                        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
-                      />
-                      {/* Ambient surface light & shadow reacting to tilt angle */}
-                      <div
-                        style={{
-                          background: `linear-gradient(${115 + tilt.rotateY * 3}deg, rgba(255,255,255,0.08) 0%, transparent 45%, rgba(0,0,0,0.12) 100%)`,
-                          opacity: isHovering || isDragging ? 0.9 : 0.35,
-                        }}
-                        className="absolute inset-0 transition-opacity duration-300 pointer-events-none"
+                        className="h-full w-full bg-gradient-to-b from-amber-200/70 via-[#fffdf2] to-amber-200/70"
                       />
                     </div>
-                  </div>
-
-                  {/* Kilatan Cahaya Lembut Persis di Garis Perforasi Sobekan Kanan (74%) */}
-                  {isTorn && (
-                    <div
-                      style={{ left: "74%" }}
-                      className="absolute inset-y-0 w-1 -translate-x-1/2 bg-amber-200/90 shadow-[0_0_20px_6px_rgba(255,235,160,0.8)] animate-pulse pointer-events-none z-30"
-                    />
                   )}
                 </div>
               </div>
@@ -630,7 +749,8 @@ export default function InvitationShell({
                 <button
                   type="button"
                   onClick={openInvitation}
-                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-3 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95"
+                  disabled={isTorn}
+                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-3 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95 disabled:opacity-75"
                 >
                   {/* Shimmer light animation effect */}
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
@@ -658,32 +778,138 @@ export default function InvitationShell({
       )}
 
       {opened && (
-        <button
-          type="button"
-          onClick={toggleMusic}
-          aria-label={playing ? "Matikan musik" : "Nyalakan musik"}
-          className="cursor-pointer fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#181818]/85 text-white shadow-lg backdrop-blur transition hover:bg-black"
-        >
-          {playing ? (
+        <>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            aria-label="Kembali ke atas"
+            title="Kembali ke atas"
+            aria-hidden={!(opened && showScrollTop)}
+            tabIndex={opened && showScrollTop ? 0 : -1}
+            className={`fixed bottom-[5.25rem] right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#c69a2f]/60 bg-[#181818]/90 text-[#edd58c] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur transition-all duration-300 ease-out ${
+              opened && showScrollTop
+                ? "cursor-pointer opacity-100 translate-y-0 scale-100 hover:bg-[#c69a2f]/25 hover:scale-105 active:scale-95"
+                : "pointer-events-none opacity-0 translate-y-3 scale-90"
+            }`}
+          >
             <svg
-              aria-hidden
+              aria-hidden="true"
               viewBox="0 0 24 24"
               className="h-5 w-5"
-              fill="currentColor"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+              <path d="M18 15l-6-6-6 6" />
             </svg>
-          ) : (
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="currentColor"
+          </button>
+
+          <div className="fixed bottom-5 right-5 z-40 flex items-center select-none">
+            {/* Slide-out Track Info Banner dari balik Cover Disc */}
+            <div
+              aria-hidden={!showTrackInfo}
+              className={`pointer-events-none mr-0 flex h-14 flex-col justify-center rounded-l-[3px] border border-r-0 border-white/15 bg-[#121214]/92 px-3.5 text-left shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all duration-500 ease-out overflow-hidden ${
+                showTrackInfo
+                  ? "max-w-[220px] sm:max-w-[260px] opacity-100 translate-x-0"
+                  : "max-w-0 px-0 border-0 opacity-0 translate-x-6"
+              }`}
             >
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          )}
-        </button>
+              <span className="truncate font-sans text-[11px] font-bold tracking-wide text-white">
+                Musik Instrumen Pengiring MC
+              </span>
+              <span className="truncate font-sans text-[10px] text-white/65">
+                AudioAIY &bull; Stage Background Music
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleMusic}
+              aria-label={playing ? "Matikan musik" : "Nyalakan musik"}
+              title={playing ? "Matikan musik" : "Nyalakan musik"}
+              className="group cursor-pointer relative z-20 flex items-center transition-transform duration-300 hover:scale-105 active:scale-95"
+            >
+              {/* Album Cover Sleeve (Kotak dengan radius kecil natural tanpa border gold) */}
+              <span className="relative z-20 flex h-14 w-14 overflow-hidden rounded-[3px] border border-white/10 bg-[#121214] shadow-[4px_0_16px_rgba(0,0,0,0.85),0_10px_24px_rgba(0,0,0,0.9)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/audio/music-cover.jpg"
+                  alt="Cover lagu"
+                  className="h-full w-full object-cover select-none"
+                  draggable={false}
+                />
+                {/* Subtle sleeve edge sheen & realistic cardboard spine highlight */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/35 via-transparent to-white/15"
+                />
+                {/* Play/Pause indicator overlay on sleeve */}
+                <span
+                  className={`pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 text-white transition-opacity duration-200 ${
+                    playing ? "opacity-0 group-hover:opacity-100" : "opacity-100"
+                  }`}
+                >
+                  {playing ? (
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5 drop-shadow"
+                      fill="currentColor"
+                    >
+                      <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 24 24"
+                      className="h-5 w-5 translate-x-0.5 drop-shadow"
+                      fill="currentColor"
+                    >
+                      <path d="M8 5v14l11-7z" />
+                    </svg>
+                  )}
+                </span>
+              </span>
+
+              {/* Piringan Hitam (Black Vinyl Disc) dengan Cover di Tengah & Lubang Dalam */}
+              <span
+                className={`relative z-10 -ml-7 flex h-[52px] w-[52px] transition-transform duration-500 ${
+                  playing ? "translate-x-0" : "-translate-x-2"
+                }`}
+              >
+                <span
+                  style={{
+                    backgroundImage:
+                      "repeating-radial-gradient(circle, rgba(255,255,255,0.08) 0px, rgba(255,255,255,0.08) 1px, rgba(12,12,14,0.96) 1px, rgba(12,12,14,0.96) 3.5px)",
+                    animationPlayState: playing ? "running" : "paused",
+                  }}
+                  className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#0e0e10] shadow-[0_8px_22px_rgba(0,0,0,0.85)] animate-[spin_5s_linear_infinite]"
+                >
+                  {/* Kilau optik piringan hitam */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgba(255,255,255,0.16)_35deg,transparent_80deg,transparent_180deg,rgba(255,255,255,0.12)_215deg,transparent_260deg)]"
+                  />
+                  {/* Label cover lagu bundar di tengah piringan */}
+                  <span className="relative h-6 w-6 overflow-hidden rounded-full border border-white/25 shadow-inner">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/audio/music-cover.jpg"
+                      alt=""
+                      aria-hidden="true"
+                      className="h-full w-full object-cover select-none"
+                      draggable={false}
+                    />
+                  </span>
+                  {/* Lubang tengah piringan hitam */}
+                  <span className="pointer-events-none absolute h-2 w-2 rounded-full border border-white/30 bg-[#0b0a09] shadow-sm" />
+                </span>
+              </span>
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

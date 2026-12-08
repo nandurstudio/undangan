@@ -22,6 +22,7 @@
     "@prisma/client": "^7.10.1",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.9",
+    "html5-qrcode": "^2.3.8",
     "jose": "^6.2.15",
     "nanoid": "^6.0.2",
     "next": "16.4.5",

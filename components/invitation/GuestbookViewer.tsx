@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 export default function GuestbookViewer({
   initialItems,
@@ -26,14 +26,18 @@ export default function GuestbookViewer({
   const [cursor, setCursor] = useState<string | null>(
     initialItems.length > 0 ? initialItems[initialItems.length - 1].id : null
   );
+  const [prevInitial, setPrevInitial] = useState(initialItems);
+  const [prevTotalCount, setPrevTotalCount] = useState(totalCount);
   const [isExpanded, setIsExpanded] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
+  if (initialItems !== prevInitial || totalCount !== prevTotalCount) {
+    setPrevInitial(initialItems);
+    setPrevTotalCount(totalCount);
     setItems(initialItems);
     setHasMore(initialItems.length < totalCount);
     setCursor(initialItems.length > 0 ? initialItems[initialItems.length - 1].id : null);
-  }, [initialItems, totalCount]);
+  }
 
   const loadMore = async () => {
     if (isLoading || !hasMore || !cursor) return;

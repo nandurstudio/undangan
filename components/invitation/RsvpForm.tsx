@@ -56,25 +56,63 @@ export default function RsvpForm({
   token,
   initial,
   invitedCount,
+  allowDelegation = true,
+  guestName,
+  guestDepartment,
 }: {
   token: string;
   initial: InitialRsvp;
   invitedCount: number;
+  allowDelegation?: boolean;
+  guestName?: string;
+  guestDepartment?: string;
 }) {
   const router = useRouter();
-  const [attendance, setAttendance] = useState<Attendance>(
-    initial?.attendance ?? "MENUNGGU",
-  );
+  const visibleOptions = allowDelegation
+    ? attendanceOptions
+    : attendanceOptions.filter((opt) => opt.value !== "DIWAKILKAN");
+  const initialAttendance =
+    !allowDelegation && initial?.attendance === "DIWAKILKAN"
+      ? "MENUNGGU"
+      : (initial?.attendance ?? "MENUNGGU");
+  const [prevInitial, setPrevInitial] = useState(initial);
+  const [attendance, setAttendance] = useState<Attendance>(initialAttendance);
   const [guestCount, setGuestCount] = useState(
-    initial?.guestCount && initial.guestCount > 0 ? initial.guestCount : 1,
+    invitedCount <= 1
+      ? 1
+      : initial?.guestCount && initial.guestCount > 0
+        ? Math.min(initial.guestCount, invitedCount)
+        : 1,
   );
   const [delegateNik, setDelegateNik] = useState(initial?.delegateNik ?? "");
   const [wish, setWish] = useState(initial?.wish ?? "");
+  const [hasCommented, setHasCommented] = useState(
+    Boolean(initial?.wish && initial.wish.trim().length > 0),
+  );
   const [status, setStatus] = useState<"idle" | "saving" | "ok" | "error">(
     "idle",
   );
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
+
+  if (initial !== prevInitial) {
+    setPrevInitial(initial);
+    const nextAttendance =
+      !allowDelegation && initial?.attendance === "DIWAKILKAN"
+        ? "MENUNGGU"
+        : (initial?.attendance ?? "MENUNGGU");
+    setAttendance(nextAttendance);
+    setGuestCount(
+      invitedCount <= 1
+        ? 1
+        : initial?.guestCount && initial.guestCount > 0
+          ? Math.min(initial.guestCount, invitedCount)
+          : 1,
+    );
+    setDelegateNik(initial?.delegateNik ?? "");
+    setWish(initial?.wish ?? "");
+    setHasCommented(Boolean(initial?.wish && initial.wish.trim().length > 0));
+  }
 
   // Custom Dropdown Open State
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -91,7 +129,7 @@ export default function RsvpForm({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const selectedOption = attendanceOptions.find((opt) => opt.value === attendance);
+  const selectedOption = visibleOptions.find((opt) => opt.value === attendance);
 
   const validate = () => {
     const errs: Record<string, string> = {};
@@ -147,11 +185,14 @@ export default function RsvpForm({
           guestCount,
           wish: wish.trim(),
           delegateNik: delegateNik.trim(),
+          ...(guestName ? { guestName } : {}),
+          ...(guestDepartment ? { guestDepartment } : {}),
         }),
       });
 
       const data = (await response.json()) as {
         ok: boolean;
+        mode?: "created" | "updated";
         error?: string;
       };
 
@@ -161,8 +202,14 @@ export default function RsvpForm({
         return;
       }
 
+      const wasEditing = hasCommented || data.mode === "updated";
+      setHasCommented(true);
       setStatus("ok");
-      setMessage("Konfirmasi kehadiran berhasil terkirim. Terima kasih atas konfirmasi Anda!");
+      setMessage(
+        wasEditing
+          ? "Konfirmasi & komentar Anda berhasil diperbarui!"
+          : "Konfirmasi kehadiran berhasil terkirim. Terima kasih atas konfirmasi Anda!",
+      );
       router.refresh();
     } catch {
       setStatus("error");
@@ -232,7 +279,7 @@ export default function RsvpForm({
             {isDropdownOpen && (
               <div className="absolute top-full left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-2xl border border-[#c69a2f]/40 bg-white/98 shadow-[0_16px_40px_rgba(0,0,0,0.18)] backdrop-blur-md animate-fade-up">
                 <div className="p-1.5 space-y-1">
-                  {attendanceOptions.map((opt) => {
+                  {visibleOptions.map((opt) => {
                     const isSelected = attendance === opt.value;
                     return (
                       <div
@@ -292,8 +339,8 @@ export default function RsvpForm({
           )}
         </div>
 
-        {/* 2. Form Input Hadir */}
-        {attendance === "HADIR" && (
+        {/* 2. Form Input Hadir (hanya tampil jika kuota > 1 orang) */}
+        {attendance === "HADIR" && invitedCount > 1 && (
           <div className="transition-all animate-fade-up">
             <label
               htmlFor="guestCount"
@@ -331,7 +378,7 @@ export default function RsvpForm({
         )}
 
         {/* 3. Form Input Diwakilkan */}
-        {attendance === "DIWAKILKAN" && (
+        {allowDelegation && attendance === "DIWAKILKAN" && (
           <div className="transition-all animate-fade-up">
             <label
               htmlFor="delegateNik"
@@ -442,7 +489,9 @@ export default function RsvpForm({
                 >
                   <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
                 </svg>
-                <span className="tracking-wide">Kirim Konfirmasi Kehadiran</span>
+                <span className="tracking-wide">
+                  {hasCommented ? "Perbarui Konfirmasi" : "Kirim Konfirmasi"}
+                </span>
               </>
             )}
           </span>

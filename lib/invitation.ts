@@ -11,7 +11,7 @@ export async function getInvitationByToken(token: string) {
       },
       session: true,
       rsvp: true,
-      checkIns: { orderBy: { checkedInAt: "desc" }, take: 1 },
+      checkIns: { orderBy: { checkedInAt: "desc" } },
     },
   });
 }
@@ -42,7 +42,7 @@ export async function getLiveStats(eventId: string) {
       _sum: { guestCount: true },
     }),
     prisma.checkIn.aggregate({
-      where: { guest: { eventId } },
+      where: { guest: { eventId }, category: "ABSENSI" },
       _sum: { guestCount: true },
     }),
     prisma.guest.count({ where: { eventId } }),
@@ -54,6 +54,10 @@ export async function getLiveStats(eventId: string) {
     estimatedGuests: guestSum._sum.guestCount ?? 0,
     checkedInGuests: checkInSum._sum.guestCount ?? 0,
   };
+}
+
+export function checkRevealTime(revealAt: Date) {
+  return Date.now() >= revealAt.getTime();
 }
 
 export const attendanceLabel: Record<string, string> = {

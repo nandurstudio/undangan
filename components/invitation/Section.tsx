@@ -42,7 +42,7 @@ export default function Section({
       ref={sectionRef}
       id={id}
       className={cn(
-        "snap-section relative flex min-h-screen min-h-[100dvh] flex-col justify-between items-center px-4 py-6 sm:px-6 sm:py-8 overflow-hidden transition-all duration-700 ease-out",
+        "snap-section relative flex min-h-screen min-h-[100dvh] flex-col justify-between items-center px-3.5 py-5 sm:px-6 sm:py-8 overflow-x-clip transition-all duration-700 ease-out",
         isVisible
           ? "opacity-100 translate-y-0 scale-100 blur-0"
           : "opacity-20 translate-y-6 scale-[0.985] blur-[1px]",
@@ -112,8 +112,8 @@ export function Paper({
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 mb-2">
-      <h2 className="font-wedding text-3xl sm:text-4xl md:text-5xl text-[#edd58c] drop-shadow-[0_2px_12px_rgba(198,154,47,0.35)]">
+    <div className="flex flex-col items-center justify-center gap-2 mb-2 px-2">
+      <h2 className="font-cinzel text-xl font-bold uppercase tracking-[0.14em] text-[#edd58c] sm:text-2xl md:text-3xl drop-shadow-[0_2px_12px_rgba(198,154,47,0.35)]">
         {children}
       </h2>
       <div className="h-0.5 w-16 bg-gradient-to-r from-transparent via-[#c69a2f] to-transparent" />

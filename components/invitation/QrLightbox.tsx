@@ -6,12 +6,16 @@ interface QrLightboxProps {
   qrSrc: string;
   guestName: string;
   sessionName?: string;
+  disabled?: boolean;
+  claimedLabel?: string;
 }
 
 export default function QrLightbox({
   qrSrc,
   guestName,
   sessionName,
+  disabled = false,
+  claimedLabel = "Sudah Check-in",
 }: QrLightboxProps) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -20,7 +24,7 @@ export default function QrLightbox({
   const [backdropOpacity, setBackdropOpacity] = useState(0);
 
   const handleOpen = () => {
-    if (!triggerRef.current) return;
+    if (disabled || !triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
 
     // 1. Initial State: persis di atas thumbnail trigger
@@ -139,28 +143,38 @@ export default function QrLightbox({
             alt={`QR Code ${guestName}`}
             width={220}
             height={220}
-            className="h-auto w-[clamp(150px,46cqw,220px)] transition-transform duration-300"
+            className={`h-auto w-[clamp(150px,46cqw,220px)] transition-transform duration-300 ${
+              disabled ? "blur-[6px] opacity-35 grayscale select-none" : ""
+            }`}
           />
 
-          {/* Hover Hint Badge */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100 rounded-[13px]">
-            <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#181818] to-[#2d2d2d] border border-[#c69a2f]/60 px-3.5 py-1.5 font-sans text-[11px] font-bold tracking-wider uppercase text-[#f6ecd4] shadow-lg">
-              <svg
-                className="h-3.5 w-3.5 text-[#edd58c]"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
-                />
-              </svg>
-              Perbesar
-            </span>
-          </div>
+          {disabled ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[13px] bg-black/55 p-2 text-center">
+              <span className="rounded-md border border-emerald-400/60 bg-emerald-950/90 px-3 py-1 font-sans text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 shadow">
+                {claimedLabel}
+              </span>
+            </div>
+          ) : (
+            /* Hover Hint Badge */
+            <div className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100 rounded-[13px]">
+              <span className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#181818] to-[#2d2d2d] border border-[#c69a2f]/60 px-3.5 py-1.5 font-sans text-[11px] font-bold tracking-wider uppercase text-[#f6ecd4] shadow-lg">
+                <svg
+                  className="h-3.5 w-3.5 text-[#edd58c]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"
+                  />
+                </svg>
+                Perbesar
+              </span>
+            </div>
+          )}
         </div>
       </button>
 
@@ -223,9 +237,9 @@ export default function QrLightbox({
               {/* Header Tamu di Modal */}
               <div className="relative z-10 w-full flex flex-col items-center">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/10 backdrop-blur-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#00afef] animate-pulse" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#edd58c] animate-pulse" />
                   <span className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-[#edd58c]">
-                    VIP Access Pass • RAT 2026
+                    VIP Access Pass • KNGREAT 2026
                   </span>
                 </div>
 
@@ -234,7 +248,7 @@ export default function QrLightbox({
                 </h3>
 
                 {sessionName && (
-                  <p className="mt-1 font-sans text-xs sm:text-sm font-semibold text-[#00afef] tracking-wide">
+                  <p className="mt-1 font-sans text-xs sm:text-sm font-semibold text-[#edd58c] tracking-wide">
                     {sessionName}
                   </p>
                 )}

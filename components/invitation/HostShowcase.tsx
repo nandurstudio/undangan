@@ -4,9 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
+interface HostMember {
+  src: string;
+  alt: string;
+}
+
 interface HostShowcaseProps {
   src: string;
   alt: string;
+  hosts?: HostMember[];
   hostNames: string;
   quote?: string | null;
 }
@@ -14,6 +20,7 @@ interface HostShowcaseProps {
 export default function HostShowcase({
   src,
   alt,
+  hosts,
   hostNames,
   quote,
 }: HostShowcaseProps) {
@@ -120,35 +127,67 @@ export default function HostShowcase({
       {/* 3. Host Image: Borderless, Natural PNG, Ukuran Lebih Besar & On-Visible Rise-in Animation */}
       <div
         className={cn(
-          "relative z-10 mx-auto flex items-center justify-center transition-all duration-1000 ease-out",
+          "relative z-10 mx-auto flex items-end justify-center transition-all duration-1000 ease-out",
           isVisible
             ? "opacity-100 translate-y-0 scale-100"
             : "opacity-0 translate-y-10 scale-95"
         )}
       >
-        <Image
-          src={src}
-          alt={alt}
-          width={640}
-          height={720}
-          priority
-          sizes="(max-width: 640px) 90vw, 560px"
-          className="h-auto w-auto max-w-[320px] sm:max-w-[420px] md:max-w-[480px] max-h-[58vh] sm:max-h-[64vh] object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter transition-transform duration-500 hover:scale-[1.02]"
-        />
+        {hosts && hosts.length > 0 ? (
+          <div className="flex items-end justify-center -space-x-6 sm:-space-x-10">
+            {hosts.map((member, idx) => (
+              <Image
+                key={member.src}
+                src={member.src}
+                alt={member.alt}
+                width={520}
+                height={1320}
+                priority
+                sizes="(max-width: 640px) 44vw, 280px"
+                className={cn(
+                  "w-auto object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter transition-transform duration-500 hover:scale-[1.02]",
+                  idx === 0
+                    ? "h-[34dvh] sm:h-[48dvh] md:h-[52dvh] z-10"
+                    : "h-[32dvh] sm:h-[45dvh] md:h-[49dvh] z-20"
+                )}
+              />
+            ))}
+          </div>
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            width={640}
+            height={720}
+            priority
+            sizes="(max-width: 640px) 82vw, 560px"
+            className="h-auto w-auto max-w-[260px] sm:max-w-[380px] md:max-w-[460px] max-h-[44dvh] sm:max-h-[58dvh] object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter transition-transform duration-500 hover:scale-[1.02]"
+          />
+        )}
       </div>
 
       {/* 4. Host Names & Quote with On-Visible Fade-in Delay */}
       <div
         className={cn(
-          "relative z-10 text-center mt-3 sm:mt-5 transition-all duration-1000 delay-300 ease-out",
+          "relative z-10 text-center mt-3 sm:mt-5 px-3 transition-all duration-1000 delay-300 ease-out",
           isVisible
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-6"
         )}
       >
-        <p className="font-display text-3xl italic text-[#edd58c] sm:text-4xl md:text-5xl drop-shadow-[0_2px_14px_rgba(237,213,140,0.45)] leading-tight">
-          {hostNames}
-        </p>
+        {hostNames.includes(" & ") ? (
+          <div className="flex flex-col items-center text-center font-cinzel text-lg font-bold uppercase tracking-[0.12em] text-[#edd58c] sm:text-2xl md:text-3xl drop-shadow-[0_2px_14px_rgba(237,213,140,0.45)] leading-snug">
+            <span>{hostNames.split(" & ")[0]}</span>
+            <span className="my-0.5 text-base sm:text-xl md:text-2xl text-[#c69a2f]">
+              &amp;
+            </span>
+            <span>{hostNames.split(" & ").slice(1).join(" & ")}</span>
+          </div>
+        ) : (
+          <p className="font-cinzel text-lg font-bold uppercase tracking-[0.12em] text-[#edd58c] sm:text-2xl md:text-3xl drop-shadow-[0_2px_14px_rgba(237,213,140,0.45)] leading-snug">
+            {hostNames}
+          </p>
+        )}
 
         {quote && (
           <p className="mx-auto mt-2 sm:mt-3 max-w-md text-xs sm:text-sm leading-relaxed text-white/85 font-serif italic drop-shadow-sm px-4">

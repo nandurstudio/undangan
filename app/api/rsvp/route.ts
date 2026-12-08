@@ -1,3 +1,4 @@
+import { nanoid } from "nanoid";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -9,6 +10,8 @@ const rsvpSchema = z.object({
   guestCount: z.coerce.number().int().min(0).max(20).default(1),
   wish: z.string().trim().min(1, "Komentar wajib diisi.").max(1000),
   delegateNik: z.string().trim().max(10).optional().default(""),
+  guestName: z.string().trim().max(120).optional(),
+  guestDepartment: z.string().trim().max(120).optional(),
 });
 
 export async function POST(request: Request) {
@@ -25,11 +28,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { token, attendance, guestCount, wish, delegateNik } = parsed.data;
+    const { token, attendance, guestCount, wish, delegateNik, guestName, guestDepartment } =
+      parsed.data;
 
     const guest = await prisma.guest.findUnique({
       where: { token },
-      select: { id: true },
+      select: {
+        id: true,
+        eventId: true,
+        sessionId: true,
+        invitedCount: true,
+        event: { select: { title: true } },
+      },
     });
 
     if (!guest) {
@@ -39,11 +49,32 @@ export async function POST(request: Request) {
       );
     }
 
-    if (attendance === "HADIR" && guestCount < 1) {
+    const isKngreat = guest.event.title.toUpperCase().includes("KNGREAT");
+    const maxAllowed = isKngreat ? 1 : guest.invitedCount;
+
+    if (isKngreat && attendance === "DIWAKILKAN") {
       return NextResponse.json(
-        { ok: false, error: "Jumlah tamu minimal 1 orang." },
+        { ok: false, error: "Event ini tidak mendukung perwakilan." },
         { status: 400 },
       );
+    }
+
+    if (attendance === "HADIR") {
+      if (guestCount < 1) {
+        return NextResponse.json(
+          { ok: false, error: "Jumlah tamu minimal 1 orang." },
+          { status: 400 },
+        );
+      }
+      if (guestCount > maxAllowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Maksimal kehadiran sesuai undangan adalah ${maxAllowed} orang.`,
+          },
+          { status: 400 },
+        );
+      }
     }
 
     if (attendance === "DIWAKILKAN") {
@@ -74,6 +105,47 @@ export async function POST(request: Request) {
       }
     }
 
+    let targetGuestId = guest.id;
+
+    // Jika dibuka melalui link parameter ?to=... pada token "demo", simpan ke record tamu sesuai nama
+    if (token === "demo" && guestName) {
+      const existing = await prisma.guest.findFirst({
+        where: {
+          eventId: guest.eventId,
+          name: { equals: guestName, mode: "insensitive" },
+        },
+        select: { id: true },
+      });
+
+      if (existing) {
+        targetGuestId = existing.id;
+        if (guestDepartment) {
+          await prisma.guest.update({
+            where: { id: existing.id },
+            data: { department: guestDepartment },
+          });
+        }
+      } else {
+        const created = await prisma.guest.create({
+          data: {
+            eventId: guest.eventId,
+            sessionId: guest.sessionId,
+            token: nanoid(10),
+            name: guestName,
+            department: guestDepartment ?? null,
+            invitedCount: maxAllowed,
+          },
+          select: { id: true },
+        });
+        targetGuestId = created.id;
+      }
+    }
+
+    const existingRsvp = await prisma.rsvp.findUnique({
+      where: { guestId: targetGuestId },
+      select: { id: true },
+    });
+
     const data = {
       attendance,
       guestCount: attendance === "HADIR" ? guestCount : 0,
@@ -82,12 +154,15 @@ export async function POST(request: Request) {
     };
 
     await prisma.rsvp.upsert({
-      where: { guestId: guest.id },
+      where: { guestId: targetGuestId },
       update: data,
-      create: { guestId: guest.id, ...data },
+      create: { guestId: targetGuestId, ...data },
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      mode: existingRsvp ? "updated" : "created",
+    });
   } catch (error) {
     console.error("[api/rsvp]", error);
     return NextResponse.json(

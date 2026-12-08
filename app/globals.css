@@ -24,10 +24,18 @@
   --animate-ticket-float: ticket-float 4.5s ease-in-out infinite;
 
   @keyframes chevron-fade {
-    0% { opacity: 0; }
-    40% { opacity: 1; }
-    80% { opacity: 0; }
-    100% { opacity: 0; }
+    0% {
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 0;
+    }
   }
 
   @keyframes fade-up {
@@ -42,7 +50,8 @@
   }
 
   @keyframes ticket-float {
-    0%, 100% {
+    0%,
+    100% {
       transform: translateY(0px) rotate(0deg);
     }
     50% {
@@ -51,11 +60,21 @@
   }
 
   @keyframes hero-pulse {
-    0%, 100% {
+    0%,
+    100% {
       transform: scale3d(1, 1, 1);
     }
     50% {
       transform: scale3d(1.04, 1.04, 1.04);
+    }
+  }
+
+  @keyframes slice-sweep {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 0% 0);
     }
   }
 }
@@ -161,28 +180,74 @@ select,
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
   --font-wedding: var(--font-wedding), "Alex Brush", cursive, serif;
   --font-cinzel: var(--font-cinzel), "Cinzel", Georgia, serif;
+  --font-calligraphic: var(--font-calligraphic), "Cormorant Garamond", Georgia, serif;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
+/* Luxury Gold & Obsidian Scrollbar Theme */
 html {
   /* Scroll behavior smooth bawaan */
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #c69a2f #0d0f12;
 }
 
-/* Mobile & Touch: Gunakan native hardware-accelerated CSS scroll snap untuk 60/120 FPS tanpa stutter */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d0f12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #edd58c 0%, #c69a2f 55%, #8a6618 100%);
+  border-radius: 9999px;
+  border: 2px solid #0d0f12;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #fff1be 0%, #edd58c 50%, #c69a2f 100%);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 154, 47, 0.55) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(198, 154, 47, 0.5);
+  border-radius: 9999px;
+  border: none;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(198, 154, 47, 0.85);
+}
+
+/* Mobile & Touch: Gunakan native CSS scroll snap proximity agar section tinggi tetap nyaman discroll */
 @media (hover: none) and (pointer: coarse) {
   html {
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: y proximity;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
   }
 
   .snap-section {
     scroll-snap-align: start;
-    scroll-snap-stop: always;
   }
 
   .snap-footer {

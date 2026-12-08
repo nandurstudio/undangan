@@ -29,6 +29,13 @@ enum AdminRole {
   OPERATOR
 }
 
+enum CheckInCategory {
+  ABSENSI
+  MAKAN
+  GIMMICK
+  H_PLUS_7
+}
+
 // ------------------------------------------------------------------------------
 // EVENT & SESI
 // ------------------------------------------------------------------------------
@@ -43,8 +50,10 @@ model Event {
   venue     String?
   address   String?
   mapsUrl   String?  @map("maps_url")
-  quote     String?  @db.Text
-  isActive  Boolean  @default(true) @map("is_active")
+  quote               String?           @db.Text
+  scannerPin          String            @default("1234") @map("scanner_pin")
+  enabledQrCategories CheckInCategory[] @default([ABSENSI]) @map("enabled_qr_categories")
+  isActive            Boolean           @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -134,14 +143,17 @@ model Rsvp {
 }
 
 model CheckIn {
-  id          String   @id @default(uuid()) @db.Uuid
-  guestId     String   @unique @map("guest_id") @db.Uuid
-  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
-  guestCount  Int      @default(0) @map("guest_count")
-  checkedInAt DateTime @default(now()) @map("checked_in_at")
-  checkedInBy String?  @map("checked_in_by")
+  id          String          @id @default(uuid()) @db.Uuid
+  guestId     String          @map("guest_id") @db.Uuid
+  guest       Guest           @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  category    CheckInCategory @default(ABSENSI)
+  guestCount  Int             @default(0) @map("guest_count")
+  checkedInAt DateTime        @default(now()) @map("checked_in_at")
+  checkedInBy String?         @map("checked_in_by")
 
+  @@unique([guestId, category])
   @@index([checkedInAt])
+  @@index([category])
   @@map("check_ins")
 }
 

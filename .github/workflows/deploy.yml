@@ -1,0 +1,175 @@
+name: CI/CD Undangan Digital
+
+on:
+  push:
+    branches:
+      - v2
+      - dev
+      - prod
+      - main
+  pull_request:
+    branches:
+      - v2
+      - dev
+      - prod
+      - main
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Target Environment Deployment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - prod
+
+jobs:
+  build:
+    name: Typecheck, Lint & Build Standalone
+    runs-on: ubuntu-latest
+    outputs:
+      target_env: ${{ steps.vars.outputs.TARGET_ENV }}
+      app_dir: ${{ steps.vars.outputs.APP_DIR }}
+      pm2_name: ${{ steps.vars.outputs.PM2_NAME }}
+      port: ${{ steps.vars.outputs.PORT }}
+      domain: ${{ steps.vars.outputs.DOMAIN }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Determine Environment Variables
+        id: vars
+        run: |
+          REF_NAME="${{ github.ref_name }}"
+          INPUT_ENV="${{ github.event.inputs.target_env }}"
+
+          if [ "$INPUT_ENV" = "prod" ] || [ "$REF_NAME" = "prod" ] || [ "$REF_NAME" = "main" ]; then
+            echo "TARGET_ENV=prod" >> $GITHUB_OUTPUT
+            echo "APP_DIR=/var/www/undangan-prod" >> $GITHUB_OUTPUT
+            echo "PM2_NAME=undangan-prod" >> $GITHUB_OUTPUT
+            echo "PORT=3003" >> $GITHUB_OUTPUT
+            echo "DOMAIN=${{ vars.PROD_DOMAIN || 'undangan.com' }}" >> $GITHUB_OUTPUT
+          else
+            echo "TARGET_ENV=dev" >> $GITHUB_OUTPUT
+            echo "APP_DIR=/var/www/undangan-dev" >> $GITHUB_OUTPUT
+            echo "PM2_NAME=undangan-dev" >> $GITHUB_OUTPUT
+            echo "PORT=3002" >> $GITHUB_OUTPUT
+            echo "DOMAIN=undangan.kngreat.web.id" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build Next.js (Standalone)
+        env:
+          NEXT_PUBLIC_APP_URL: https://${{ steps.vars.outputs.DOMAIN }}
+        run: npm run build
+
+      - name: Package Standalone Release
+        run: |
+          mkdir -p release/.next
+          cp -r .next/standalone/. release/
+          cp -r .next/static release/.next/static
+          cp -r public release/public
+          cp -r prisma release/prisma
+          cp prisma.config.ts release/prisma.config.ts
+          tar -czf undangan-release.tar.gz -C release .
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: undangan-release
+          path: undangan-release.tar.gz
+          retention-days: 3
+
+  deploy:
+    name: Deploy to VPS (Domainesia Jakarta)
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Release Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: undangan-release
+
+      - name: Upload Release Tarball to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          source: "undangan-release.tar.gz"
+          target: "/tmp/undangan-deploy-${{ needs.build.outputs.target_env }}"
+
+      - name: Extract, Migrate & Reload PM2 on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          script_stop: true
+          script: |
+            APP_DIR="${{ needs.build.outputs.app_dir }}"
+            PM2_NAME="${{ needs.build.outputs.pm2_name }}"
+            PORT="${{ needs.build.outputs.port }}"
+            DOMAIN="${{ needs.build.outputs.domain }}"
+            TMP_DIR="/tmp/undangan-deploy-${{ needs.build.outputs.target_env }}"
+
+            echo "=========================================================="
+            echo "Deploying $PM2_NAME ($DOMAIN) -> $APP_DIR (Port $PORT)"
+            echo "=========================================================="
+
+            mkdir -p "$APP_DIR"
+            # Pertahankan .env di server jika sudah ada
+            if [ -f "$APP_DIR/.env" ]; then
+              cp "$APP_DIR/.env" "$TMP_DIR/.env.bak"
+            fi
+
+            tar -xzf "$TMP_DIR/undangan-release.tar.gz" -C "$APP_DIR"
+
+            if [ -f "$TMP_DIR/.env.bak" ]; then
+              mv "$TMP_DIR/.env.bak" "$APP_DIR/.env"
+            fi
+            rm -rf "$TMP_DIR"
+
+            cd "$APP_DIR"
+
+            if [ -f ".env" ]; then
+              set -a
+              . ./.env
+              set +a
+              if [ -n "$DATABASE_URL" ]; then
+                echo "Running Prisma migrations..."
+                npx prisma migrate deploy || true
+              fi
+            else
+              echo "WARNING: $APP_DIR/.env belum ada. Pastikan .env dibuat di server."
+            fi
+
+            if pm2 describe "$PM2_NAME" > /dev/null 2>&1; then
+              PORT="$PORT" HOSTNAME="127.0.0.1" pm2 restart "$PM2_NAME" --update-env
+            else
+              PORT="$PORT" HOSTNAME="127.0.0.1" pm2 start server.js --name "$PM2_NAME" --cwd "$APP_DIR"
+            fi
+            pm2 save
+
+            echo "Deploy $PM2_NAME selesai!"

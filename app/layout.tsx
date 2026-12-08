@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Alex_Brush, Cinzel, Fraunces, Karla } from "next/font/google";
+import {
+  Alex_Brush,
+  Cinzel,
+  Cormorant_Garamond,
+  Fraunces,
+  Karla,
+} from "next/font/google";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -27,16 +33,57 @@ const cinzel = Cinzel({
   display: "swap",
 });
 
+const cormorant = Cormorant_Garamond({
+  weight: ["600", "700"],
+  style: ["italic"],
+  subsets: ["latin"],
+  variable: "--font-calligraphic",
+  display: "swap",
+});
+
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "Undangan Digital",
-    template: "%s | Undangan Digital",
+    default: "KNGREAT 2026 — Awards Gala Night",
+    template: "%s | KNGREAT 2026",
   },
   description:
-    "Undangan digital dengan RSVP, buku tamu, live guest count, dan check-in QR.",
+    "Undangan Resmi KNGREAT 2026 — GRAMMY | Kalbe Nutritionals Awards Gala Night, 14 Desember 2026 di Mercure Hotel Karawang.",
+  icons: {
+    icon: [
+      { url: "/media/favicon/favicon.ico", sizes: "any" },
+      { url: "/media/favicon/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/media/favicon/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/media/favicon/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "KNGREAT 2026 — Kalbe Nutritionals",
+    title: "KNGREAT 2026 — Awards Gala Night",
+    description:
+      "Undangan Resmi KNGREAT 2026 — GRAMMY | 14 Desember 2026, Mercure Hotel Karawang.",
+    images: [
+      {
+        url: "/media/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "KNGREAT 2026 — Awards Gala Night",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "KNGREAT 2026 — Awards Gala Night",
+    description:
+      "Undangan Resmi KNGREAT 2026 — GRAMMY | 14 Desember 2026, Mercure Hotel Karawang.",
+    images: ["/media/og-image.png"],
+  },
   robots: {
     index: false,
     follow: false,
@@ -44,7 +91,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ff4a6a",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0d0f12" },
+    { media: "(prefers-color-scheme: light)", color: "#c69a2f" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -53,7 +103,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${karla.variable} ${fraunces.variable} ${alexBrush.variable} ${cinzel.variable} h-full antialiased`}
+      className={`${karla.variable} ${fraunces.variable} ${alexBrush.variable} ${cinzel.variable} ${cormorant.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-cream text-ink">
         {children}
