@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import React, { cache } from "react";
 
 import Countdown from "@/components/invitation/Countdown";
-import GoldenSeparator from "@/components/invitation/GoldenSeparator";
 import GrammyAmbience from "@/components/invitation/GrammyAmbience";
 import GuestbookViewer from "@/components/invitation/GuestbookViewer";
 import GuestStarShowcase from "@/components/invitation/GuestStarShowcase";
@@ -21,8 +20,6 @@ import Section, {
   SectionTitle,
 } from "@/components/invitation/Section";
 import {
-  attendanceClass,
-  attendanceLabel,
   checkRevealTime,
   getGuestbook,
   getInvitationByToken,
@@ -40,6 +37,8 @@ type PageParams = {
     to?: string | string[];
     adr?: string | string[];
     s?: string | string[];
+    akomodasi?: string | string[];
+    transport?: string | string[];
     reveal?: string | string[];
   }>;
 };
@@ -180,7 +179,8 @@ export async function generateMetadata({
   const displayDept = pickParam(sp.adr) ?? guest.department;
   const eventYear = new Date(guest.event.eventDate).getFullYear();
   const title = `${guest.event.title} ${eventYear} — ${displayName}`;
-  const description = `Undangan Resmi untuk ${displayName}${displayDept ? ` (${displayDept})` : ""} — ${guest.event.title} ${eventYear}${guest.event.subtitle ? ` (${guest.event.subtitle})` : ""}, 14 Desember 2026 di ${guest.event.venue ?? "Mercure Hotel Karawang"}.`;
+  const eventDateLabel = formatDateId(guest.event.eventDate);
+  const description = `Undangan Resmi untuk ${displayName}${displayDept ? ` (${displayDept})` : ""} — ${guest.event.title} ${eventYear}${guest.event.subtitle ? ` (${guest.event.subtitle})` : ""}, ${eventDateLabel} di ${guest.event.venue ?? "Mercure Hotel Karawang"}.`;
 
   return {
     title,
@@ -192,7 +192,7 @@ export async function generateMetadata({
       description,
       images: [
         {
-          url: "/media/og-image.png",
+          url: "/media/og-image.png?v=20261209",
           width: 1200,
           height: 630,
           alt: `${guest.event.title} ${eventYear}`,
@@ -203,7 +203,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: ["/media/og-image.png"],
+      images: ["/media/og-image.png?v=20261209"],
     },
   };
 }
@@ -222,6 +222,7 @@ export default async function InvitationPage({
   const toName = pickParam(sp.to);
   const adrDept = pickParam(sp.adr);
   const sessionParam = pickParam(sp.s);
+  const akomodasiParam = pickParam(sp.akomodasi) ?? pickParam(sp.transport);
 
   const displayName = toName ?? guest.name;
   const displayDepartment = adrDept ?? guest.department;
@@ -237,11 +238,19 @@ export default async function InvitationPage({
           },
           select: {
             token: true,
+            accommodation: true,
             rsvp: true,
             checkIns: { orderBy: { checkedInAt: "desc" } },
           },
         })
       : null;
+
+  const displayAccommodation =
+    akomodasiParam ??
+    (token === "demo" && toName
+      ? (namedGuest?.accommodation ?? null)
+      : guest.accommodation) ??
+    null;
 
   const activeRsvp = token === "demo" && toName ? (namedGuest?.rsvp ?? null) : guest.rsvp;
   const activeCheckIns =
@@ -258,12 +267,13 @@ export default async function InvitationPage({
 
   const baseAppUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
+  const encodedQrToken = encodeURIComponent(activeQrToken);
   const [guestbook, stats, qr, ...extraQrUrls] = await Promise.all([
     getGuestbook(event.id),
     getLiveStats(event.id),
-    qrDataUrl(`${baseAppUrl}/scan?t=${activeQrToken}&c=ABSENSI`),
+    qrDataUrl(`${baseAppUrl}/scan?t=${encodedQrToken}&c=ABSENSI`),
     ...extraCategories.map((cat) =>
-      qrDataUrl(`${baseAppUrl}/scan?t=${activeQrToken}&c=${cat}`),
+      qrDataUrl(`${baseAppUrl}/scan?t=${encodedQrToken}&c=${cat}`),
     ),
   ]);
 
@@ -480,6 +490,17 @@ export default async function InvitationPage({
                   <span className="h-px w-5 bg-gradient-to-l from-transparent to-[#c69a2f]/60" />
                 </div>
               )}
+
+              {displayAccommodation && (
+                <div className="mt-[0.9cqw] inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/10 px-3 py-0.5 shadow-xs">
+                  <span className="font-sans text-[clamp(9.5px,2.5cqw,11.5px)] font-semibold uppercase tracking-wider text-[#917c52]">
+                    Akomodasi:
+                  </span>
+                  <span className="font-sans text-[clamp(9.5px,2.6cqw,12px)] font-bold text-ink">
+                    {displayAccommodation}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Paragraf Undangan & QR Lightbox */}
@@ -502,6 +523,7 @@ export default async function InvitationPage({
                 <QrLightbox
                   qrSrc={qr}
                   guestName={displayName}
+                  department={displayDepartment ?? undefined}
                   sessionName={showSession ? (displaySession ?? "Sesi 1") : undefined}
                   disabled={Boolean(absensiCheckIn)}
                   claimedLabel="Sudah Check-in"
@@ -671,7 +693,24 @@ export default async function InvitationPage({
                 width={1024}
                 height={1224}
                 className="w-full"
+                enableZoomPan
+                downloadFileName="susunan-acara-kngreat-2026.png"
               />
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
+                <p className="text-[11px] font-serif italic text-white/70">
+                  Ketuk gambar untuk memperbesar, pinch zoom, &amp; geser susunan acara
+                </p>
+                <a
+                  href="/media/schedule.png"
+                  download="susunan-acara-kngreat-2026.png"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/60 bg-[#c69a2f]/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#edd58c] transition hover:bg-[#c69a2f]/30 hover:text-white cursor-pointer"
+                >
+                  <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                  </svg>
+                  Unduh Susunan Acara
+                </a>
+              </div>
             </div>
           </div>
         </Section>
@@ -856,7 +895,7 @@ export default async function InvitationPage({
                     <li>
                       Setiap peserta hanya berhak atas{" "}
                       <strong className="font-semibold not-italic text-[#edd58c]">
-                        1 (satu) <em>dinner plate</em>
+                        1 (satu) <em>lunch plate</em>
                       </strong>{" "}
                       melalui{" "}
                       <strong className="font-semibold not-italic text-[#edd58c]">

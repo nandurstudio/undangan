@@ -69,6 +69,7 @@ async function main() {
       sessionId: session?.id,
       name: "John Doe",
       department: "SHP PLant Digitalization",
+      accommodation: "Bus 1 — SHP Cikampek",
       invitedCount: 1,
     },
     create: {
@@ -77,6 +78,7 @@ async function main() {
       token: "demo",
       name: "John Doe",
       department: "SHP PLant Digitalization",
+      accommodation: "Bus 1 — SHP Cikampek",
       invitedCount: 1,
     },
   });
@@ -105,7 +107,7 @@ async function main() {
       department: "Human Capital",
       attendance: "HADIR" as const,
       guestCount: 1,
-      wish: "Senang sekali bisa ikut merayakan malam puncak KNGREAT 2026! Sampai jumpa di Mercure Hotel Karawang.",
+      wish: "Senang sekali bisa ikut merayakan acara puncak KNGREAT 2026! Sampai jumpa di Mercure Hotel Karawang.",
     },
     {
       token: "demo-guest-4",

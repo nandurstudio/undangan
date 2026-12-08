@@ -149,11 +149,11 @@ export default function GuestStarShowcase({
           {revealed && guestStarName ? guestStarName : "Mystery Guest Star"}
         </p>
 
-        <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-white/80 font-serif italic px-4">
-          {revealed && guestStarRole
-            ? guestStarRole
-            : "Nantikan penampilan spesial bintang tamu kejutan yang akan terungkap pada 14 Desember 2026 pukul 13.00 WIB."}
-        </p>
+        {revealed && guestStarRole && (
+          <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-white/80 font-serif italic px-4">
+            {guestStarRole}
+          </p>
+        )}
       </div>
     </div>
   );

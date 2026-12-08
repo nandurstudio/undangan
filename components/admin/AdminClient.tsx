@@ -8,6 +8,7 @@ import {
   CHECKIN_CATEGORIES,
   type CheckInCategoryType,
 } from "@/lib/checkin-categories";
+import { matchesSearchQuery } from "@/lib/name-normalize";
 
 type AdminEvent = {
   id: string;
@@ -161,7 +162,7 @@ export default function AdminClient({
   }, [guests]);
 
   const filteredGuests = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return guests.filter((g) => {
       if (filter === "CHECKED_IN" && !g.checkedInAt) return false;
       if (
@@ -172,11 +173,7 @@ export default function AdminClient({
         return false;
       }
       if (!q) return true;
-      return (
-        g.name.toLowerCase().includes(q) ||
-        (g.department ?? "").toLowerCase().includes(q) ||
-        g.token.toLowerCase().includes(q)
-      );
+      return matchesSearchQuery(q, g.name, g.department, g.token);
     });
   }, [guests, search, filter]);
 

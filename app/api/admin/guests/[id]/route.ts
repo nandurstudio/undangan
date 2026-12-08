@@ -5,12 +5,15 @@ import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 import { CHECKIN_CATEGORIES } from "@/lib/checkin-categories";
 import { prisma } from "@/lib/prisma";
 
+const uuidSchema = z.string().uuid("ID tamu tidak valid.");
+
 const patchGuestSchema = z.object({
   action: z.enum(["update", "checkin", "reset_checkin"]).default("update"),
   category: z.enum(CHECKIN_CATEGORIES).default("ABSENSI"),
   name: z.string().trim().min(1).max(120).optional(),
   department: z.string().trim().max(120).optional().nullable(),
   phone: z.string().trim().max(32).optional().nullable(),
+  accommodation: z.string().trim().max(160).optional().nullable(),
   invitedCount: z.coerce.number().int().min(1).max(20).optional(),
 });
 
@@ -24,6 +27,12 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
+    if (!uuidSchema.safeParse(id).success) {
+      return NextResponse.json(
+        { ok: false, error: "Format ID tamu tidak valid." },
+        { status: 400 },
+      );
+    }
     const parsed = patchGuestSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
@@ -79,6 +88,9 @@ export async function PATCH(request: Request, context: RouteContext) {
         ...(parsed.data.phone !== undefined
           ? { phone: parsed.data.phone || null }
           : {}),
+        ...(parsed.data.accommodation !== undefined
+          ? { accommodation: parsed.data.accommodation || null }
+          : {}),
         ...(parsed.data.invitedCount !== undefined
           ? { invitedCount: parsed.data.invitedCount }
           : {}),
@@ -103,6 +115,12 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
+    if (!uuidSchema.safeParse(id).success) {
+      return NextResponse.json(
+        { ok: false, error: "Format ID tamu tidak valid." },
+        { status: 400 },
+      );
+    }
     await prisma.guest.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (error) {

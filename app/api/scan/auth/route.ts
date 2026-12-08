@@ -7,6 +7,13 @@ import {
   SCANNER_COOKIE,
   signScannerSession,
 } from "@/lib/scanner-auth";
+import {
+  getClientIp,
+  isRateLimited,
+  recordFailedAttempt,
+  resetRateLimit,
+  timingSafeEqualStrings,
+} from "@/lib/security";
 
 const loginSchema = z.object({
   pin: z.string().trim().regex(/^\d{4}$/, "PIN harus 4 digit angka."),
@@ -28,6 +35,21 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const rate = isRateLimited("scan-auth", clientIp, 5);
+    if (rate.limited) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Terlalu banyak percobaan PIN salah. Coba lagi dalam ${rate.retryAfterSec} detik.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        },
+      );
+    }
+
     const parsed = loginSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
@@ -54,12 +76,15 @@ export async function POST(request: Request) {
     }
 
     const expectedPin = activeEvent.scannerPin || "1234";
-    if (pin !== expectedPin) {
+    if (!timingSafeEqualStrings(pin, expectedPin)) {
+      recordFailedAttempt("scan-auth", clientIp);
       return NextResponse.json(
         { ok: false, error: "PIN salah. Silakan coba lagi." },
         { status: 401 },
       );
     }
+
+    resetRateLimit("scan-auth", clientIp);
 
     const cleanOperator = operatorName.trim() || "Operator";
     const jwt = await signScannerSession({

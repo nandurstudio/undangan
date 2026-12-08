@@ -1,6 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
+import { getAuthSecretKey } from "@/lib/security";
+
 export const ADMIN_COOKIE = "undangan_admin_session";
 
 export type AdminSession = {
@@ -9,11 +11,7 @@ export type AdminSession = {
 };
 
 function getSecretKey() {
-  const secret =
-    process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16
-      ? process.env.AUTH_SESSION_SECRET
-      : "dev-scanner-secret-change-in-production-32chars";
-  return new TextEncoder().encode(secret);
+  return getAuthSecretKey("dev-admin-secret-change-in-production-32chars");
 }
 
 export function getExpectedAdminPasscode() {

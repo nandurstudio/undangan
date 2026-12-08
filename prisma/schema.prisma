@@ -112,8 +112,9 @@ model Guest {
   name         String
   department   String?
   phone        String?
-  address      String?
-  invitedCount Int      @default(1) @map("invited_count")
+  address       String?
+  accommodation String?  @map("accommodation")
+  invitedCount  Int      @default(1) @map("invited_count")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 

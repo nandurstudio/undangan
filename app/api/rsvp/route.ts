@@ -107,8 +107,9 @@ export async function POST(request: Request) {
 
     let targetGuestId = guest.id;
 
-    // Jika dibuka melalui link parameter ?to=... pada token "demo", simpan ke record tamu sesuai nama
-    if (token === "demo" && guestName) {
+    // Di luar production, token "demo" dengan parameter ?to=... dapat mensimulasikan tamu berdasarkan nama.
+    // Di production, batasi agar endpoint publik tidak bisa membuat/menimpa data tamu lain melalui token "demo".
+    if (process.env.NODE_ENV !== "production" && token === "demo" && guestName) {
       const existing = await prisma.guest.findFirst({
         where: {
           eventId: guest.eventId,

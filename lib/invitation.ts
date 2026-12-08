@@ -59,17 +59,3 @@ export async function getLiveStats(eventId: string) {
 export function checkRevealTime(revealAt: Date) {
   return Date.now() >= revealAt.getTime();
 }
-
-export const attendanceLabel: Record<string, string> = {
-  HADIR: "Akan Hadir",
-  TIDAK_HADIR: "Tidak Bisa Hadir",
-  DIWAKILKAN: "Diwakilkan",
-  MENUNGGU: "Belum Konfirmasi",
-};
-
-export const attendanceClass: Record<string, string> = {
-  HADIR: "bg-leaf/15 text-leaf",
-  TIDAK_HADIR: "bg-red-ink/10 text-red-ink",
-  DIWAKILKAN: "bg-gold/15 text-gold-ink",
-  MENUNGGU: "bg-black/5 text-muted",
-};

@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+
+const uuidSchema = z.string().uuid();
 
 export async function GET(request: Request) {
   try {
@@ -8,9 +11,16 @@ export async function GET(request: Request) {
     const cursor = searchParams.get("cursor"); // ID rsvp terakhir
     const limit = Math.min(Math.max(Number(searchParams.get("limit") || 5), 1), 20);
 
-    if (!eventId) {
+    if (!eventId || !uuidSchema.safeParse(eventId).success) {
       return NextResponse.json(
-        { ok: false, error: "eventId diperlukan" },
+        { ok: false, error: "eventId tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    if (cursor && !uuidSchema.safeParse(cursor).success) {
+      return NextResponse.json(
+        { ok: false, error: "cursor tidak valid" },
         { status: 400 }
       );
     }

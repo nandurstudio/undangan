@@ -458,11 +458,11 @@ export default function LiveWelcomeClient({
                 <div className="absolute inset-0 bg-black/55" />
                 <div className="relative z-10 flex flex-col items-center">
                   <Image
-                    src="/media/logo-level-up.png"
-                    alt="Care to Level Up"
-                    width={280}
-                    height={120}
-                    className="h-auto w-52 sm:w-64 object-contain drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)]"
+                    src="/media/emblem.png"
+                    alt="KNGREAT 2026 — GRAMMY"
+                    width={220}
+                    height={220}
+                    className="h-auto w-36 sm:w-44 object-contain drop-shadow-[0_6px_20px_rgba(0,0,0,0.85)]"
                   />
                   <p className="mt-4 font-calligraphic italic text-2xl sm:text-3xl text-[#edd58c]">
                     Gathering of Remarkable Achievements

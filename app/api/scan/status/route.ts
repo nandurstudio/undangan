@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getLiveStats } from "@/lib/invitation";
+import { matchesSearchQuery } from "@/lib/name-normalize";
 import { prisma } from "@/lib/prisma";
 import { getScannerSessionFromCookies } from "@/lib/scanner-auth";
 
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() ?? "";
 
-    const [event, stats, recentCheckIns, searchResults] = await Promise.all([
+    const [event, stats, recentCheckIns, eventGuests] = await Promise.all([
       prisma.event.findUnique({
         where: { id: session.eventId },
         select: { enabledQrCategories: true },
@@ -40,15 +41,7 @@ export async function GET(request: Request) {
       }),
       q.length >= 2
         ? prisma.guest.findMany({
-            where: {
-              eventId: session.eventId,
-              OR: [
-                { name: { contains: q, mode: "insensitive" } },
-                { department: { contains: q, mode: "insensitive" } },
-                { token: { equals: q, mode: "insensitive" } },
-              ],
-            },
-            take: 8,
+            where: { eventId: session.eventId },
             orderBy: { name: "asc" },
             select: {
               id: true,
@@ -63,6 +56,13 @@ export async function GET(request: Request) {
           })
         : Promise.resolve([]),
     ]);
+
+    const searchResults =
+      q.length >= 2
+        ? eventGuests
+            .filter((g) => matchesSearchQuery(q, g.name, g.department, g.token))
+            .slice(0, 12)
+        : [];
 
     return NextResponse.json({
       ok: true,

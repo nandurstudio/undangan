@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 interface QrLightboxProps {
   qrSrc: string;
   guestName: string;
+  department?: string;
   sessionName?: string;
   disabled?: boolean;
   claimedLabel?: string;
@@ -13,6 +14,7 @@ interface QrLightboxProps {
 export default function QrLightbox({
   qrSrc,
   guestName,
+  department,
   sessionName,
   disabled = false,
   claimedLabel = "Sudah Check-in",
@@ -246,6 +248,12 @@ export default function QrLightbox({
                 <h3 className="mt-3 font-display text-2xl sm:text-3xl italic text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.2)] break-words max-w-full">
                   {guestName}
                 </h3>
+
+                {department && (
+                  <p className="mt-1 font-sans text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-white/75">
+                    {department}
+                  </p>
+                )}
 
                 {sessionName && (
                   <p className="mt-1 font-sans text-xs sm:text-sm font-semibold text-[#edd58c] tracking-wide">

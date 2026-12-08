@@ -8,11 +8,15 @@ import {
   normalizeCategory,
 } from "@/lib/checkin-categories";
 import { getLiveStats } from "@/lib/invitation";
+import {
+  normalizeSearchKey,
+  safeDecodeUriComponent,
+} from "@/lib/name-normalize";
 import { prisma } from "@/lib/prisma";
 import { getScannerSessionFromCookies } from "@/lib/scanner-auth";
 
 const scanSchema = z.object({
-  raw: z.string().trim().min(1, "QR Code atau token kosong.").max(512),
+  raw: z.string().trim().min(1, "QR Code atau token kosong.").max(1024),
   category: z.enum(CHECKIN_CATEGORIES).optional(),
   action: z.enum(["checkin", "reopen"]).default("checkin"),
 });
@@ -20,8 +24,8 @@ const scanSchema = z.object({
 function extractTokenAndCategory(
   raw: string,
   fallbackCategory: CheckInCategoryType,
-): { token: string; category: CheckInCategoryType } {
-  const trimmed = raw.trim();
+): { token: string; category: CheckInCategoryType; isUrl: boolean } {
+  const trimmed = raw.trim().replace(/^["']+|["']+$/g, "").trim();
 
   try {
     const parsedUrl = trimmed.startsWith("http")
@@ -32,21 +36,26 @@ function extractTokenAndCategory(
     const resolvedCategory = c ? normalizeCategory(c) : fallbackCategory;
 
     if (t && t.trim()) {
-      return { token: t.trim(), category: resolvedCategory };
+      return {
+        token: safeDecodeUriComponent(t).trim(),
+        category: resolvedCategory,
+        isUrl: true,
+      };
     }
 
     const match = parsedUrl.pathname.match(/\/u\/([^/?#]+)/);
     if (match?.[1]) {
       return {
-        token: decodeURIComponent(match[1]).trim(),
+        token: safeDecodeUriComponent(match[1]).trim(),
         category: resolvedCategory,
+        isUrl: true,
       };
     }
   } catch {
     // Fallback to raw token
   }
 
-  return { token: trimmed, category: fallbackCategory };
+  return { token: trimmed, category: fallbackCategory, isUrl: false };
 }
 
 export async function POST(request: Request) {
@@ -71,21 +80,57 @@ export async function POST(request: Request) {
     }
 
     const fallbackCategory = parsed.data.category ?? "ABSENSI";
-    const { token, category } = extractTokenAndCategory(
+    const { token, category, isUrl } = extractTokenAndCategory(
       parsed.data.raw,
       fallbackCategory,
     );
 
-    const guest = await prisma.guest.findUnique({
-      where: { token },
-      include: {
-        event: {
-          select: { id: true, title: true, enabledQrCategories: true },
-        },
-        rsvp: { select: { attendance: true, guestCount: true } },
-        checkIns: { where: { category }, take: 1 },
+    const guestInclude = {
+      event: {
+        select: { id: true, title: true, enabledQrCategories: true },
       },
+      rsvp: { select: { attendance: true, guestCount: true } },
+      checkIns: { where: { category }, take: 1 },
+    } as const;
+
+    let guest = await prisma.guest.findUnique({
+      where: { token },
+      include: guestInclude,
     });
+
+    if (!guest) {
+      guest = await prisma.guest.findFirst({
+        where: {
+          eventId: session.eventId,
+          token: { equals: token, mode: "insensitive" },
+        },
+        include: guestInclude,
+      });
+    }
+
+    if (!guest && !isUrl) {
+      const normalizedInput = normalizeSearchKey(token);
+      if (normalizedInput.length >= 2) {
+        const candidates = await prisma.guest.findMany({
+          where: { eventId: session.eventId },
+          include: guestInclude,
+        });
+        const exactMatches = candidates.filter(
+          (c) => normalizeSearchKey(c.name) === normalizedInput,
+        );
+        if (exactMatches.length === 1) {
+          guest = exactMatches[0];
+        } else if (exactMatches.length > 1) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Ditemukan ${exactMatches.length} tamu bernama "${token}". Gunakan pencarian manual untuk memilih peserta.`,
+            },
+            { status: 409 },
+          );
+        }
+      }
+    }
 
     if (!guest) {
       return NextResponse.json(

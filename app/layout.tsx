@@ -46,11 +46,11 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002";
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "KNGREAT 2026 — Awards Gala Night",
+    default: "KNGREAT 2026 — Awards Ceremony",
     template: "%s | KNGREAT 2026",
   },
   description:
-    "Undangan Resmi KNGREAT 2026 — GRAMMY | Kalbe Nutritionals Awards Gala Night, 14 Desember 2026 di Mercure Hotel Karawang.",
+    "Undangan Resmi KNGREAT 2026 — GRAMMY | Kalbe Nutritionals Awards Ceremony, 14 Desember 2026 di Mercure Hotel Karawang.",
   icons: {
     icon: [
       { url: "/media/favicon/favicon.ico", sizes: "any" },
@@ -65,24 +65,24 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     siteName: "KNGREAT 2026 — Kalbe Nutritionals",
-    title: "KNGREAT 2026 — Awards Gala Night",
+    title: "KNGREAT 2026 — Awards Ceremony",
     description:
       "Undangan Resmi KNGREAT 2026 — GRAMMY | 14 Desember 2026, Mercure Hotel Karawang.",
     images: [
       {
-        url: "/media/og-image.png",
+        url: "/media/og-image.png?v=20261209",
         width: 1200,
         height: 630,
-        alt: "KNGREAT 2026 — Awards Gala Night",
+        alt: "KNGREAT 2026 — Awards Ceremony",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "KNGREAT 2026 — Awards Gala Night",
+    title: "KNGREAT 2026 — Awards Ceremony",
     description:
       "Undangan Resmi KNGREAT 2026 — GRAMMY | 14 Desember 2026, Mercure Hotel Karawang.",
-    images: ["/media/og-image.png"],
+    images: ["/media/og-image.png?v=20261209"],
   },
   robots: {
     index: false,

@@ -576,7 +576,19 @@ export default function InvitationShell({
 
   return (
     <div className="relative">
-      <audio ref={audioRef} src="/audio/music.m4a" loop preload="auto" />
+      <audio
+        ref={audioRef}
+        src="/audio/music.m4a"
+        loop
+        preload="auto"
+        onEnded={() => {
+          const audio = audioRef.current;
+          if (audio && playing) {
+            audio.currentTime = 0;
+            void audio.play().catch(() => {});
+          }
+        }}
+      />
       <audio ref={tearAudioRef} src="/audio/paper-tear.mp3" preload="auto" />
 
       <div className={opened ? "" : "h-screen overflow-hidden"}>{children}</div>

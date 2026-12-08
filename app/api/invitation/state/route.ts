@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
+
+const uuidSchema = z.string().uuid();
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +13,9 @@ export async function GET(request: Request) {
     const token = searchParams.get("token")?.trim();
     const eventId = searchParams.get("eventId")?.trim();
 
-    if (!token || !eventId) {
+    if (!token || !eventId || !uuidSchema.safeParse(eventId).success) {
       return NextResponse.json(
-        { ok: false, error: "token dan eventId wajib diisi" },
+        { ok: false, error: "token dan eventId tidak valid" },
         { status: 400 },
       );
     }

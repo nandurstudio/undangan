@@ -7,6 +7,13 @@ import {
   getExpectedAdminPasscode,
   signAdminSession,
 } from "@/lib/admin-auth";
+import {
+  getClientIp,
+  isRateLimited,
+  recordFailedAttempt,
+  resetRateLimit,
+  timingSafeEqualStrings,
+} from "@/lib/security";
 
 const loginSchema = z.object({
   passcode: z.string().trim().min(1, "Passcode wajib diisi.").max(100),
@@ -22,6 +29,21 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const rate = isRateLimited("admin-auth", clientIp, 5);
+    if (rate.limited) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Terlalu banyak percobaan gagal. Coba lagi dalam ${rate.retryAfterSec} detik.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        },
+      );
+    }
+
     const parsed = loginSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
@@ -33,12 +55,15 @@ export async function POST(request: Request) {
       );
     }
 
-    if (parsed.data.passcode !== getExpectedAdminPasscode()) {
+    if (!timingSafeEqualStrings(parsed.data.passcode, getExpectedAdminPasscode())) {
+      recordFailedAttempt("admin-auth", clientIp);
       return NextResponse.json(
         { ok: false, error: "Passcode admin salah." },
         { status: 401 },
       );
     }
+
+    resetRateLimit("admin-auth", clientIp);
 
     const jwt = await signAdminSession({
       role: "SUPERADMIN",

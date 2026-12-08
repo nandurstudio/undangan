@@ -1,6 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
+import { getAuthSecretKey } from "@/lib/security";
+
 export const SCANNER_COOKIE = "undangan_scanner_session";
 
 export type ScannerSession = {
@@ -9,11 +11,7 @@ export type ScannerSession = {
 };
 
 function getSecretKey() {
-  const secret =
-    process.env.AUTH_SESSION_SECRET && process.env.AUTH_SESSION_SECRET.length >= 16
-      ? process.env.AUTH_SESSION_SECRET
-      : "dev-scanner-secret-change-in-production-32chars";
-  return new TextEncoder().encode(secret);
+  return getAuthSecretKey("dev-scanner-secret-change-in-production-32chars");
 }
 
 export async function signScannerSession(payload: ScannerSession) {

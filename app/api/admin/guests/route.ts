@@ -3,12 +3,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
+import { normalizeGuestName } from "@/lib/name-normalize";
 import { prisma } from "@/lib/prisma";
 
 const createGuestSchema = z.object({
   name: z.string().trim().min(1, "Nama tamu wajib diisi.").max(120),
   department: z.string().trim().max(120).optional().default(""),
   phone: z.string().trim().max(32).optional().default(""),
+  accommodation: z.string().trim().max(160).optional().default(""),
   invitedCount: z.coerce.number().int().min(1).max(20).default(1),
 });
 
@@ -64,6 +66,7 @@ export async function GET() {
           name: g.name,
           department: g.department,
           phone: g.phone,
+          accommodation: g.accommodation,
           invitedCount: g.invitedCount,
           attendance: g.rsvp?.attendance ?? "MENUNGGU",
           rsvpGuestCount: g.rsvp?.guestCount ?? 0,
@@ -120,9 +123,10 @@ export async function POST(request: Request) {
       data: {
         eventId: activeEvent.id,
         token: nanoid(10),
-        name: parsed.data.name,
+        name: normalizeGuestName(parsed.data.name),
         department: parsed.data.department || null,
         phone: parsed.data.phone || null,
+        accommodation: parsed.data.accommodation || null,
         invitedCount: parsed.data.invitedCount,
       },
     });
