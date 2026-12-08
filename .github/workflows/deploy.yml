@@ -82,6 +82,7 @@ jobs:
       - name: Build Next.js (Standalone)
         env:
           NEXT_PUBLIC_APP_URL: https://${{ steps.vars.outputs.DOMAIN }}
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/undangan
         run: npm run build
 
       - name: Package Standalone Release
