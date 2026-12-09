@@ -27,6 +27,18 @@ function extractTokenAndCategory(
 ): { token: string; category: CheckInCategoryType; isUrl: boolean; fromEmailQr: boolean; toName?: string } {
   const trimmed = raw.trim().replace(/^["']+|["']+$/g, "").trim();
 
+  if (trimmed.startsWith("KNGREAT:")) {
+    const [, kToken = "", kCat] = trimmed.split(":");
+    if (kToken.trim()) {
+      return {
+        token: kToken.trim(),
+        category: kCat ? normalizeCategory(kCat) : fallbackCategory,
+        isUrl: false,
+        fromEmailQr: false,
+      };
+    }
+  }
+
   try {
     const parsedUrl = trimmed.startsWith("http")
       ? new URL(trimmed)

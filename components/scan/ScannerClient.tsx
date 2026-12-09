@@ -393,6 +393,11 @@ export default function ScannerClient({
             <h1 className="mt-3 font-cinzel text-2xl font-bold uppercase tracking-[0.12em] text-[#edd58c]">
               Scanner Check-in
             </h1>
+            {initialToken && (
+              <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                Halaman ini <strong>khusus Petugas Meja</strong>. Tamu undangan harap buka undangan lewat <strong>QR di email</strong> pakai kamera HP Anda.
+              </p>
+            )}
             <p className="mt-1 text-xs text-white/65">{eventTitle}</p>
           </div>
 

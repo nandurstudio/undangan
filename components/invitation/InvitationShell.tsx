@@ -803,6 +803,10 @@ export default function InvitationShell({
             {/* Bottom Actions Section: Selalu menempel di dasar layar tanpa terpotong */}
             <div className="flex shrink-0 flex-col items-center justify-end z-20 w-full pt-1 pb-1">
               <div className="flex flex-col items-center w-full space-y-1.5">
+                <p className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-500/10 px-3 py-1 font-sans text-[11px] text-amber-100/95 backdrop-blur-sm">
+                  <span>📱</span>
+                  <span>Buka di HP: Scan QR di email pakai kamera HP (jangan di laptop).</span>
+                </p>
                 {/* Callout Notice: Tanpa frame, tulisan italic kecil, cursor text (bukan link) */}
                 <p className="cursor-text select-text font-sans text-[11px] sm:text-xs text-amber-200/90 italic tracking-wide drop-shadow-md">
                   * Wajib konfirmasi reservasi kehadiran

@@ -268,15 +268,12 @@ export default async function InvitationPage({
     (cat) => enabledCategories.includes(cat),
   );
 
-  const baseAppUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-
-  const encodedQrToken = encodeURIComponent(activeQrToken);
   const [guestbook, stats, qr, ...extraQrUrls] = await Promise.all([
     getGuestbook(event.id),
     getLiveStats(event.id),
-    qrDataUrl(`${baseAppUrl}/scan?t=${encodedQrToken}&c=ABSENSI`),
+    qrDataUrl(`KNGREAT:${activeQrToken}:ABSENSI`),
     ...extraCategories.map((cat) =>
-      qrDataUrl(`${baseAppUrl}/scan?t=${encodedQrToken}&c=${cat}`),
+      qrDataUrl(`KNGREAT:${activeQrToken}:${cat}`),
     ),
   ]);
 
@@ -519,7 +516,7 @@ export default async function InvitationPage({
                 {absensiEnabled
                   ? absensiCheckIn
                     ? "QR Absensi Anda sudah diproses:"
-                    : "Akses virtual — silakan tunjukkan QR Code berikut saat registrasi:"
+                    : "Tunjukkan QR ini ke Panitia saat registrasi (jangan di-scan sendiri):"
                   : "Akses QR registrasi akan dibuka oleh panitia saat acara."}
               </p>
 
