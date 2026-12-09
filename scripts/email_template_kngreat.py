@@ -111,39 +111,42 @@ def build_kngreat_html(
                   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#171a22" class="email-panel-bg" style="margin:0 0 18px;background-color:#171a22;border:1px dashed #c69a2f;border-radius:10px;">
                     <tbody>
                       <tr>
-                        <td align="center" style="padding:16px 14px;">
-                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 8px;">
+                        <td align="center" style="padding:18px 14px;">
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 10px;">
                             <tbody>
                               <tr>
-                                <td bgcolor="#852321" style="background-color:#852321;padding:3px 10px;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#fecaca;">Bukan Tiket Masuk &bull; Scan Dari Email Ini</td>
+                                <td bgcolor="#852321" style="background-color:#852321;padding:4px 12px;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#fecaca;">Khusus Buka Undangan Di HP</td>
                               </tr>
                             </tbody>
                           </table>
-                          <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:0.6px;color:#edd58c;" class="email-text-gold">Buka Email di PC/Laptop? Scan QR Ini Pakai Kamera HP</p>
-                          <p style="margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#cbd5e1;">
-                            Arahkan kamera HP Anda ke QR di bawah ini untuk membuka undangan di HP.<br />
-                            <span style="color:#9ca3af;">(<strong>QR Tiket Masuk &amp; E-Voucher</strong> di dalam web undangan <strong>tidak perlu di-scan sendiri</strong> &mdash; cukup ditunjukkan ke Panitia saat acara.)</span>
+                          <p style="margin:0 0 2px;font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:bold;color:#edd58c;" class="email-text-gold">Scan QR ini pakai kamera HP Anda</p>
+                          <p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#cbd5e1;">
+                            (wajib dibuka di HP, jangan di laptop/PC)
                           </p>
-                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" class="email-qr-wrap" style="background-color:#ffffff;border:1px solid #6b7280;border-radius:8px;">
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" class="email-qr-wrap" style="background-color:#ffffff;border:1px solid #6b7280;border-radius:8px;margin:0 0 12px;">
                             <tbody>
                               <tr>
                                 <td bgcolor="#ffffff" class="email-qr-wrap" style="padding:8px;background-color:#ffffff;">
-                                  <img src="{qr_img_src}" alt="Scan dengan kamera HP untuk membuka undangan" width="140" height="140" style="display:block;width:140px;height:140px;border:0;background-color:#ffffff;" />
+                                  <img src="{qr_img_src}" alt="Scan dengan kamera HP untuk membuka undangan" width="144" height="144" style="display:block;width:144px;height:144px;border:0;background-color:#ffffff;" />
                                 </td>
                               </tr>
                             </tbody>
                           </table>
+                          <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;line-height:1.45;color:#9ca3af;font-style:italic;">
+                            *QR ini hanya link pembuka undangan,<br />
+                            bukan tiket masuk / e-voucher.
+                          </p>
                         </td>
                       </tr>
                     </tbody>
                   </table>
 
-                  <p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#b8ad94;text-align:center;">
-                    Atau jika membuka email langsung dari HP, tekan tombol di bawah ini:
+                  <p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#e5dcc5;text-align:center;">
+                    Sudah buka email di HP? Langsung klik tombol di bawah ini:
                   </p>
 
                   <!-- Outlook-safe Solid CTA Button -->
-                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 10px;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 12px;">
                     <tbody>
                       <tr>
                         <td align="center">
@@ -161,8 +164,8 @@ def build_kngreat_html(
                     </tbody>
                   </table>
 
-                  <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#a89368;text-align:center;">
-                    Tombol tidak merespons? <a href="{invite_url}" target="_blank" rel="noopener noreferrer" class="email-text-gold" style="color:#edd58c;text-decoration:underline;font-weight:bold;">Klik di sini</a>, atau salin tautan berikut ke browser Anda:
+                  <p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#a89368;text-align:center;">
+                    Jika tombol tidak merespons, klik/salin tautan ini di browser HP Anda:
                   </p>
 
                   <!-- Highlighted Direct Link Box -->
@@ -181,10 +184,10 @@ def build_kngreat_html(
                     <tbody>
                       <tr>
                         <td style="padding:12px 14px;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#e5dcc5;line-height:1.6;">
-                          <p class="email-text-gold" style="margin:0 0 6px;color:#edd58c;font-weight:bold;font-size:12.5px;">3 Langkah Mudah Sebelum Hadir:</p>
-                          <p style="margin:0 0 4px;">1. <strong>Buka undangan</strong> melalui HP Anda (scan QR email di atas atau klik tombol emas).</p>
+                          <p class="email-text-gold" style="margin:0 0 6px;color:#edd58c;font-weight:bold;font-size:12.5px;">3 Langkah Mudah:</p>
+                          <p style="margin:0 0 4px;">1. <strong>Buka undangan di HP</strong> (scan QR di atas atau klik tombol emas).</p>
                           <p style="margin:0 0 4px;">2. <strong>Isi Konfirmasi Kehadiran (RSVP)</strong> di dalam undangan.</p>
-                          <p style="margin:0;">3. <strong>Tunjukkan QR Tiket &amp; E-Voucher</strong> di web undangan ke <strong>Panitia</strong> saat acara (tidak perlu di-scan sendiri).</p>
+                          <p style="margin:0;">3. <strong>Saat acara, tunjukkan QR Tiket</strong> di web undangan ke <strong>Panitia</strong>.</p>
                         </td>
                       </tr>
                     </tbody>

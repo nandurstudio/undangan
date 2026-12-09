@@ -601,6 +601,7 @@ export default async function InvitationPage({
                 initialItems={guestbook.slice(0, 5)}
                 eventId={event.id}
                 totalCount={guestbook.length}
+                currentGuestName={displayName}
               />
             </OrnamentCard>
           </div>
@@ -663,10 +664,15 @@ export default async function InvitationPage({
         {/* Tanggal + countdown */}
         <Section>
           <div className="text-center">
-            <div
-              className="mx-auto w-fit bg-[url(/media/separator.png)] bg-contain bg-top bg-no-repeat px-6 pb-8 sm:pb-9 font-display text-3xl text-[#edd58c] drop-shadow-[0_4px_16px_rgba(198,154,47,0.4)] sm:text-4xl"
-            >
-              {bigDate(event.eventDate)}
+            <div className="mx-auto flex flex-col items-center">
+              <div className="font-display text-3xl font-bold tracking-wider text-[#edd58c] drop-shadow-[0_4px_16px_rgba(198,154,47,0.45)] sm:text-4xl">
+                {bigDate(event.eventDate)}
+              </div>
+              <div className="mt-1.5 flex items-center justify-center gap-2">
+                <span className="h-px w-12 bg-gradient-to-r from-transparent to-[#c69a2f]" />
+                <span className="h-2 w-2 rotate-45 border border-[#edd58c] bg-[#c69a2f]/40" />
+                <span className="h-px w-12 bg-gradient-to-l from-transparent to-[#c69a2f]" />
+              </div>
             </div>
 
             <p className="mt-1 text-sm text-[#edd58c] font-semibold tracking-wide">

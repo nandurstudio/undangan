@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
 interface HostMember {
@@ -26,6 +27,16 @@ export default function HostShowcase({
 }: HostShowcaseProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [activeHost, setActiveHost] = useState<HostMember | null>(null);
+
+  useEffect(() => {
+    if (!activeHost) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveHost(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeHost]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -136,21 +147,31 @@ export default function HostShowcase({
         {hosts && hosts.length > 0 ? (
           <div className="flex items-end justify-center -space-x-6 sm:-space-x-10">
             {hosts.map((member, idx) => (
-              <Image
+              <button
                 key={member.src}
-                src={member.src}
-                alt={member.alt}
-                width={520}
-                height={1320}
-                priority
-                sizes="(max-width: 640px) 44vw, 280px"
+                type="button"
+                onClick={() => setActiveHost(member)}
+                aria-label={`Lihat foto ${member.alt}`}
                 className={cn(
-                  "w-auto object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter transition-transform duration-500 hover:scale-[1.02]",
-                  idx === 0
-                    ? "h-[34dvh] sm:h-[48dvh] md:h-[52dvh] z-10"
-                    : "h-[32dvh] sm:h-[45dvh] md:h-[49dvh] z-20"
+                  "cursor-pointer bg-transparent border-0 p-0 focus:outline-none transition-transform duration-500 hover:scale-[1.04] active:scale-95",
+                  idx === 0 ? "z-10" : "z-20",
                 )}
-              />
+              >
+                <Image
+                  src={member.src}
+                  alt={member.alt}
+                  width={520}
+                  height={1320}
+                  priority
+                  sizes="(max-width: 640px) 44vw, 280px"
+                  className={cn(
+                    "w-auto object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter",
+                    idx === 0
+                      ? "h-[34dvh] sm:h-[48dvh] md:h-[52dvh]"
+                      : "h-[32dvh] sm:h-[45dvh] md:h-[49dvh]",
+                  )}
+                />
+              </button>
             ))}
           </div>
         ) : (
@@ -195,6 +216,34 @@ export default function HostShowcase({
           </p>
         )}
       </div>
+
+      {/* Enlarged Transparent PNG Portrait Lightbox (background blurry + bercahaya, klik luar untuk tutup) */}
+      {activeHost &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeHost.alt}
+            onClick={() => setActiveHost(null)}
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-up cursor-pointer"
+          >
+            <div className="relative flex flex-col items-center justify-center pointer-events-none">
+              <div className="absolute h-[360px] w-[360px] sm:h-[480px] sm:w-[480px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.42)_0%,_rgba(198,154,47,0.16)_45%,_transparent_72%)] blur-2xl" />
+              <Image
+                src={activeHost.src}
+                alt={activeHost.alt}
+                width={640}
+                height={1500}
+                className="relative z-10 h-[68dvh] sm:h-[76dvh] w-auto object-contain drop-shadow-[0_0_40px_rgba(237,213,140,0.5)]"
+              />
+              <p className="relative z-10 mt-3 rounded-full border border-[#c69a2f]/50 bg-black/60 px-5 py-1.5 font-cinzel text-sm sm:text-base font-bold uppercase tracking-[0.18em] text-[#edd58c] backdrop-blur-sm">
+                {activeHost.alt}
+              </p>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

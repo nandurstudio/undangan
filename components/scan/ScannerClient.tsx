@@ -1,6 +1,16 @@
 "use client";
 
-import { Camera, CameraOff, Lock, Shield, X } from "lucide-react";
+import {
+  Camera,
+  CameraOff,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Lock,
+  Shield,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DarkSelect } from "@/components/ui/DarkDropdown";
@@ -123,6 +133,13 @@ export default function ScannerClient({
 
   const [stats, setStats] = useState<Stats | null>(initialStats);
   const [recentCheckIns, setRecentCheckIns] = useState<RecentItem[]>([]);
+  const [recentPage, setRecentPage] = useState(1);
+  const [recentPagination, setRecentPagination] = useState({
+    page: 1,
+    pageSize: 10,
+    total: 0,
+    totalPages: 1,
+  });
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchGuest[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -145,11 +162,12 @@ export default function ScannerClient({
   const handledInitialTokenRef = useRef(false);
 
   const refreshStatus = useCallback(
-    async (query = "") => {
+    async (query = "", pageOverride?: number) => {
       if (!authenticated) return;
+      const targetPage = pageOverride ?? recentPage;
       try {
         const res = await fetch(
-          `/api/scan/status?q=${encodeURIComponent(query)}`,
+          `/api/scan/status?q=${encodeURIComponent(query)}&page=${targetPage}&pageSize=10`,
         );
         if (res.status === 401) {
           setAuthenticated(false);
@@ -162,6 +180,9 @@ export default function ScannerClient({
             setEnabledCategories(data.enabledQrCategories);
           }
           setRecentCheckIns(data.recentCheckIns ?? []);
+          if (data.recentPagination) {
+            setRecentPagination(data.recentPagination);
+          }
           if (query.trim().length >= 2) {
             setSearchResults(data.searchResults ?? []);
           } else {
@@ -172,7 +193,7 @@ export default function ScannerClient({
         // Silent retry on next action
       }
     },
-    [authenticated],
+    [authenticated, recentPage],
   );
 
   const processScanAction = useCallback(
@@ -563,19 +584,19 @@ export default function ScannerClient({
       <div className="mx-auto max-w-3xl space-y-3">
         {/* Gabungan Header + Kamera QR Scanner di pucuk agar langsung terlihat tanpa scroll */}
         <section className="rounded-2xl sm:rounded-3xl border border-[#c69a2f]/35 bg-[#14171d] p-3.5 sm:p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-col items-center justify-center gap-2.5 text-center">
             <div className="min-w-0">
-              <h1 className="font-cinzel text-base sm:text-xl font-bold uppercase tracking-[0.1em] text-[#edd58c] truncate">
+              <h1 className="font-cinzel text-base sm:text-xl font-bold uppercase tracking-[0.1em] text-[#edd58c]">
                 Scanner {eventTitle}
               </h1>
-              <p className="text-[11px] text-white/65 truncate">
+              <p className="text-[11px] text-white/65">
                 Petugas: <span className="font-semibold text-white">{operatorName}</span>
                 <span className="mx-1.5 text-white/30">&bull;</span>
                 <span className="text-white/55">Auto-detect QR Absensi, Makan, Gimmick, H+7</span>
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <a
                 href="/admin"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/85 transition hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
@@ -809,34 +830,98 @@ export default function ScannerClient({
               Belum ada aktivitas scan.
             </p>
           ) : (
-            <div className="divide-y divide-white/10">
-              {recentCheckIns.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 py-2.5"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      {item.guest.name}
-                    </p>
-                    <p className="text-xs text-white/60">
-                      {item.guest.department ?? "Umum"} &bull;{" "}
-                      <span className="text-[#edd58c]">
-                        {CATEGORY_META[item.category].shortLabel}
+            <>
+              <div className="divide-y divide-white/10">
+                {recentCheckIns.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        {item.guest.name}
+                      </p>
+                      <p className="text-xs text-white/60">
+                        {item.guest.department ?? "Umum"} &bull;{" "}
+                        <span className="text-[#edd58c]">
+                          {CATEGORY_META[item.category].shortLabel}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-semibold text-[#edd58c]">
+                        {formatTimeId(item.checkedInAt)} WIB
                       </span>
-                    </p>
+                      <p className="text-[10px] text-white/50">
+                        {item.checkedInBy ?? "Operator"}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs font-semibold text-[#edd58c]">
-                      {formatTimeId(item.checkedInAt)} WIB
-                    </span>
-                    <p className="text-[10px] text-white/50">
-                      {item.checkedInBy ?? "Operator"}
-                    </p>
+                ))}
+              </div>
+
+              {recentPagination.totalPages > 1 && (
+                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                  <span className="text-[11px] text-white/55">
+                    Hal <strong className="text-white">{recentPagination.page}</strong> /{" "}
+                    {recentPagination.totalPages} ({recentPagination.total} scan)
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={recentPagination.page <= 1}
+                      onClick={() => {
+                        setRecentPage(1);
+                        void refreshStatus(searchQuery, 1);
+                      }}
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/75 hover:bg-white/10 disabled:opacity-35"
+                      aria-label="Halaman pertama"
+                    >
+                      <ChevronsLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={recentPagination.page <= 1}
+                      onClick={() => {
+                        const prev = Math.max(1, recentPagination.page - 1);
+                        setRecentPage(prev);
+                        void refreshStatus(searchQuery, prev);
+                      }}
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/75 hover:bg-white/10 disabled:opacity-35"
+                      aria-label="Halaman sebelumnya"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={recentPagination.page >= recentPagination.totalPages}
+                      onClick={() => {
+                        const next = Math.min(recentPagination.totalPages, recentPagination.page + 1);
+                        setRecentPage(next);
+                        void refreshStatus(searchQuery, next);
+                      }}
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/75 hover:bg-white/10 disabled:opacity-35"
+                      aria-label="Halaman berikutnya"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={recentPagination.page >= recentPagination.totalPages}
+                      onClick={() => {
+                        const last = recentPagination.totalPages;
+                        setRecentPage(last);
+                        void refreshStatus(searchQuery, last);
+                      }}
+                      className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/75 hover:bg-white/10 disabled:opacity-35"
+                      aria-label="Halaman terakhir"
+                    >
+                      <ChevronsRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </section>
       </div>

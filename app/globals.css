@@ -286,8 +286,17 @@ html {
     overscroll-behavior-y: contain;
   }
 
+  html[data-scroll-mode="smooth"] {
+    scroll-snap-type: none !important;
+  }
+
   .snap-section {
     scroll-snap-align: start;
+  }
+
+  html[data-scroll-mode="smooth"] .snap-section,
+  html[data-scroll-mode="smooth"] .snap-footer {
+    scroll-snap-align: none !important;
   }
 
   .snap-footer {

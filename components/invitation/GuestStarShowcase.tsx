@@ -14,6 +14,17 @@ interface GuestStarShowcaseProps {
   guestStarRole?: string;
 }
 
+const BURST_SYMBOLS = ["♪", "♫", "?", "✦", "★", "♬"] as const;
+
+type FloatingIcon = {
+  id: number;
+  symbol: string;
+  x: number;
+  y: number;
+  dx: number;
+  rot: number;
+};
+
 export default function GuestStarShowcase({
   revealed,
   revealAtIso,
@@ -25,6 +36,36 @@ export default function GuestStarShowcase({
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [tapPop, setTapPop] = useState(false);
+  const [bursts, setBursts] = useState<FloatingIcon[]>([]);
+  const nextIdRef = useRef(1);
+
+  function handleInteractiveTap(e: React.MouseEvent<HTMLButtonElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const relY = e.clientY ? e.clientY - rect.top : rect.height * 0.4;
+
+    setTapPop(true);
+    window.setTimeout(() => setTapPop(false), 180);
+
+    const spawned: FloatingIcon[] = Array.from({ length: 5 }, (_, idx) => {
+      const id = nextIdRef.current++;
+      return {
+        id,
+        symbol: BURST_SYMBOLS[(id + idx) % BURST_SYMBOLS.length],
+        x: relX + (Math.random() - 0.5) * 48,
+        y: relY + (Math.random() - 0.5) * 28,
+        dx: (Math.random() - 0.5) * 90,
+        rot: (Math.random() - 0.5) * 40,
+      };
+    });
+
+    setBursts((prev) => [...prev.slice(-20), ...spawned]);
+    window.setTimeout(() => {
+      const ids = new Set(spawned.map((s) => s.id));
+      setBursts((prev) => prev.filter((b) => !ids.has(b.id)));
+    }, 950);
+  }
 
   useEffect(() => {
     const el = containerRef.current;
@@ -106,12 +147,17 @@ export default function GuestStarShowcase({
         </span>
       </div>
 
-      {/* Portrait / Silhouette Image */}
-      <div
+      {/* Portrait / Silhouette Image (Interactive Tap-Tap-Tap Burst) */}
+      <button
+        type="button"
+        onClick={handleInteractiveTap}
+        aria-label="Ketuk Guest Star"
         className={cn(
-          "relative z-10 mx-auto flex items-center justify-center transition-all duration-1000 ease-out",
+          "relative z-10 mx-auto flex items-center justify-center bg-transparent border-0 p-0 cursor-pointer focus:outline-none transition-all duration-300 ease-out",
           isVisible
-            ? "opacity-100 translate-y-0 scale-100"
+            ? tapPop
+              ? "opacity-100 translate-y-0 scale-[1.06]"
+              : "opacity-100 translate-y-0 scale-100"
             : "opacity-0 translate-y-8 scale-95",
         )}
       >
@@ -122,12 +168,33 @@ export default function GuestStarShowcase({
           height={710}
           sizes="(max-width: 640px) 70vw, 340px"
           className={cn(
-            "h-auto w-auto max-w-[220px] sm:max-w-[270px] md:max-w-[300px] max-h-[46dvh] sm:max-h-[54dvh] object-contain select-none transition-all duration-700",
+            "h-auto w-auto max-w-[220px] sm:max-w-[270px] md:max-w-[300px] max-h-[46dvh] sm:max-h-[54dvh] object-contain select-none transition-all duration-300 hover:scale-[1.03]",
             revealed
-              ? "drop-shadow-[0_20px_45px_rgba(0,0,0,0.92)] hover:scale-[1.02]"
+              ? "drop-shadow-[0_20px_45px_rgba(0,0,0,0.92)]"
               : "drop-shadow-[0_0_28px_rgba(198,154,47,0.35)]",
           )}
         />
+
+        {/* Floating Melodies / ? / Stars Burst */}
+        <div className="pointer-events-none absolute inset-0 overflow-visible z-20">
+          {bursts.map((b) => (
+            <span
+              key={b.id}
+              style={
+                {
+                  left: `${b.x}px`,
+                  top: `${b.y}px`,
+                  "--burst-dx": `${b.dx}px`,
+                  "--burst-rot": `${b.rot}deg`,
+                  animation: "gueststar-burst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards",
+                } as React.CSSProperties
+              }
+              className="absolute font-bold text-xl sm:text-2xl text-[#edd58c] drop-shadow-[0_0_10px_rgba(237,213,140,0.85)] select-none"
+            >
+              {b.symbol}
+            </span>
+          ))}
+        </div>
 
         {!revealed && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -136,7 +203,24 @@ export default function GuestStarShowcase({
             </span>
           </div>
         )}
-      </div>
+      </button>
+
+      <style jsx>{`
+        @keyframes gueststar-burst {
+          0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(0.6) rotate(0deg);
+          }
+          50% {
+            opacity: 1;
+            transform: translate(calc(-50% + var(--burst-dx) * 0.6), -90px) scale(1.25) rotate(var(--burst-rot));
+          }
+          100% {
+            opacity: 0;
+            transform: translate(calc(-50% + var(--burst-dx)), -155px) scale(0.85) rotate(calc(var(--burst-rot) * 1.4));
+          }
+        }
+      `}</style>
 
       {/* Guest Star Name & Description */}
       <div

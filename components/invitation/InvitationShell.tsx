@@ -98,7 +98,31 @@ export default function InvitationShell({
   const [playing, setPlaying] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(false);
+  const [scrollMode, setScrollMode] = useState<"snap" | "smooth">("snap");
   const [showTrackInfo, setShowTrackInfo] = useState(false);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem("kngreat_scroll_mode");
+        if (saved === "smooth" || saved === "snap") {
+          setScrollMode(saved);
+        }
+      } catch {
+        // Ignore
+      }
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.scrollMode = scrollMode;
+    try {
+      window.localStorage.setItem("kngreat_scroll_mode", scrollMode);
+    } catch {
+      // Ignore
+    }
+  }, [scrollMode]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tearAudioRef = useRef<HTMLAudioElement | null>(null);
   const timeoutsRef = useRef<number[]>([]);
@@ -215,7 +239,7 @@ export default function InvitationShell({
   // Cinematic Smooth Section-by-Section Snapping Controller
   // Menggunakan RAF + custom cubic-bezier (easeInOutCubic) untuk glide yang halus seperti sutra di Desktop
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || scrollMode !== "snap") return;
 
     let isAnimating = false;
     let animRafId: number | null = null;
@@ -313,7 +337,7 @@ export default function InvitationShell({
       window.removeEventListener("wheel", handleWheel);
       if (animRafId) cancelAnimationFrame(animRafId);
     };
-  }, [opened]);
+  }, [opened, scrollMode]);
 
   useEffect(() => {
     document.body.style.overflow = opened ? "" : "hidden";
@@ -991,6 +1015,28 @@ export default function InvitationShell({
               </span>
             </button>
           </div>
+
+          {/* Toggle Scroll Snap vs Smooth Scroll (User Preference, pojok kiri bawah, fade di bottom) */}
+          <button
+            type="button"
+            onClick={() =>
+              setScrollMode((prev) => (prev === "snap" ? "smooth" : "snap"))
+            }
+            aria-label={`Mode scroll saat ini: ${scrollMode === "snap" ? "Snap" : "Smooth"}. Ketuk untuk ubah.`}
+            title={`Mode scroll: ${scrollMode === "snap" ? "Snap per bagian" : "Smooth bebas"}`}
+            className={`fixed bottom-5 left-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/45 bg-[#121214]/90 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#edd58c] shadow-[0_8px_22px_rgba(0,0,0,0.75)] backdrop-blur-md transition-all duration-300 hover:border-[#edd58c] cursor-pointer ${
+              isAtBottom
+                ? "pointer-events-none opacity-0 translate-y-3 scale-90"
+                : "opacity-90 hover:opacity-100 translate-y-0 scale-100"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                scrollMode === "snap" ? "bg-[#edd58c]" : "bg-emerald-400"
+              }`}
+            />
+            <span>{scrollMode === "snap" ? "Scroll: Snap" : "Scroll: Smooth"}</span>
+          </button>
         </>
       )}
     </div>

@@ -51,6 +51,8 @@ export default function Countdown({ targetIso }: { targetIso: string }) {
     };
   }, [target]);
 
+  const isNearEvent = Boolean(remaining && !remaining.done && remaining.days <= 7);
+
   return (
     <div className="grid grid-cols-4 gap-2 sm:gap-3">
       {units.map((unit) => (
@@ -58,7 +60,11 @@ export default function Countdown({ targetIso }: { targetIso: string }) {
           key={unit.key}
           className="rounded-xl border border-white/40 bg-white/70 px-1 py-3 text-center shadow-sm backdrop-blur-sm"
         >
-          <div className="font-display text-2xl text-ink sm:text-3xl">
+          <div
+            className={`font-display text-2xl sm:text-3xl ${
+              isNearEvent ? "font-bold text-red-ink" : "text-ink"
+            }`}
+          >
             {remaining ? String(remaining[unit.key] as number).padStart(2, "0") : "--"}
           </div>
           <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted sm:text-xs">

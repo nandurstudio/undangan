@@ -1,5 +1,6 @@
 "use client";
 
+import { Maximize2, QrCode, Shield, Sparkles, Video, Volume2, VolumeX } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -138,6 +139,7 @@ export default function LiveWelcomeClient({
   initialWishes: LiveWish[];
   initialVideoUrl: string;
 }) {
+  const [eventData, setEventData] = useState<LiveEvent>(initialEvent);
   const [stats, setStats] = useState<LiveStats>(initialStats);
   const [checkIns, setCheckIns] = useState<LiveCheckIn[]>(initialCheckIns);
   const [wishes, setWishes] = useState<LiveWish[]>(initialWishes);
@@ -192,6 +194,7 @@ export default function LiveWelcomeClient({
       const data = await res.json();
       if (!data.ok) return;
 
+      if (data.event) setEventData(data.event);
       setStats(data.stats);
       setCheckIns(data.recentCheckIns);
       setWishes(data.recentWishes);
@@ -245,6 +248,10 @@ export default function LiveWelcomeClient({
 
   const latestGuest = checkIns[0] ?? null;
   const embedded = toEmbedUrl(videoUrl);
+  const eventYear = String(new Date(eventData.eventDate).getFullYear());
+  const eventTitleWithYear = eventData.title.includes(eventYear)
+    ? eventData.title
+    : `${eventData.title} ${eventYear}`;
 
   return (
     <main className="min-h-dvh bg-[#0d0f12] text-white flex flex-col justify-between p-4 sm:p-6 overflow-x-clip">
@@ -264,7 +271,7 @@ export default function LiveWelcomeClient({
               </p>
             )}
             <p className="mt-4 font-serif italic text-sm text-white/75">
-              Terima kasih telah hadir di {initialEvent.title} 2026 &bull;{" "}
+              Terima kasih telah hadir di {eventTitleWithYear} &bull;{" "}
               {formatShortTime(welcomeBanner.checkedInAt)} WIB
             </p>
           </div>
@@ -285,10 +292,10 @@ export default function LiveWelcomeClient({
           </div>
           <div>
             <h1 className="font-cinzel text-lg sm:text-2xl font-bold uppercase tracking-[0.14em] text-[#edd58c] leading-none">
-              {initialEvent.title} 2026
+              {eventTitleWithYear}
             </h1>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/65">
-              {initialEvent.hostNames} &bull; {initialEvent.venue ?? "Mercure Hotel Karawang"}
+              {eventData.hostNames} &bull; {eventData.venue ?? "Mercure Hotel Karawang"}
             </p>
           </div>
         </div>
@@ -327,27 +334,48 @@ export default function LiveWelcomeClient({
             {clockText} WIB
           </div>
 
-          {/* Controls */}
+          {/* Controls & Shortcuts */}
+          <a
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
+          >
+            <Shield className="h-3.5 w-3.5 text-[#edd58c]" />
+            <span>Admin</span>
+          </a>
+          <a
+            href="/scan"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:border-emerald-400/50 hover:text-emerald-300"
+          >
+            <QrCode className="h-3.5 w-3.5 text-emerald-300" />
+            <span>Scanner</span>
+          </a>
           <button
             type="button"
             onClick={() => setSoundEnabled((p) => !p)}
-            className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 cursor-pointer"
           >
-            {soundEnabled ? "Suara: ON" : "Suara: OFF"}
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5 text-white/45" />
+            )}
+            <span>{soundEnabled ? "Suara: ON" : "Suara: OFF"}</span>
           </button>
           <button
             type="button"
             onClick={() => setShowVideoConfig((p) => !p)}
-            className="rounded-xl border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-2 text-xs font-semibold text-[#edd58c] hover:bg-[#c69a2f]/25"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-2 text-xs font-semibold text-[#edd58c] hover:bg-[#c69a2f]/25 cursor-pointer"
           >
-            Video Embed
+            <Video className="h-3.5 w-3.5" />
+            <span>Video Embed</span>
           </button>
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 cursor-pointer"
           >
-            Fullscreen
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>Fullscreen</span>
           </button>
         </div>
       </header>
@@ -421,7 +449,7 @@ export default function LiveWelcomeClient({
             ) : (
               <div className="mt-3">
                 <h2 className="font-cinzel text-2xl sm:text-3xl font-bold uppercase tracking-wide text-[#edd58c]">
-                  Selamat Datang di {initialEvent.title} 2026
+                  Selamat Datang di {eventTitleWithYear}
                 </h2>
                 <p className="mt-1 text-sm text-white/70 font-serif italic">
                   Silakan melakukan registrasi QR Code di meja penerima tamu.
@@ -487,30 +515,53 @@ export default function LiveWelcomeClient({
             <h3 className="font-cinzel text-sm font-bold uppercase tracking-wider text-[#edd58c] pb-2.5 border-b border-white/10">
               Tamu Baru Tiba ({stats.checkedInGuests})
             </h3>
-            <div className="mt-3 space-y-2 max-h-[210px] overflow-y-auto scrollbar-thin pr-1">
+            <div className="mt-3 space-y-2 max-h-[240px] overflow-y-auto scrollbar-thin pr-1">
               {checkIns.length === 0 ? (
                 <p className="text-xs text-white/50 italic">
                   Belum ada tamu yang check-in.
                 </p>
               ) : (
-                checkIns.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-black/35 px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-xs sm:text-sm font-semibold text-white">
+                checkIns.map((c, idx) =>
+                  idx === 0 ? (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl border border-[#c69a2f]/65 bg-gradient-to-r from-[#c69a2f]/20 via-[#1a1d24] to-[#14171d] px-3.5 py-2.5 shadow-[0_8px_24px_rgba(198,154,47,0.18)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#edd58c]/40 bg-[#c69a2f]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#edd58c]">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          Tamu Terakhir Tiba
+                        </span>
+                        <span className="text-[11px] font-bold text-[#edd58c]">
+                          {formatShortTime(c.checkedInAt)} WIB
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate font-cinzel text-base sm:text-lg font-extrabold uppercase tracking-wide text-white">
                         {c.guest.name}
                       </p>
-                      <p className="truncate text-[11px] text-white/55">
+                      <p className="truncate text-[11px] font-medium text-[#edd58c]/85">
                         {c.guest.department ?? "Umum"}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[11px] font-semibold text-[#edd58c]">
-                      {formatShortTime(c.checkedInAt)}
-                    </span>
-                  </div>
-                ))
+                  ) : (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-white/5 bg-black/35 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs sm:text-sm font-semibold text-white">
+                          {c.guest.name}
+                        </p>
+                        <p className="truncate text-[11px] text-white/55">
+                          {c.guest.department ?? "Umum"}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[11px] font-semibold text-[#edd58c]">
+                        {formatShortTime(c.checkedInAt)}
+                      </span>
+                    </div>
+                  ),
+                )
               )}
             </div>
           </section>

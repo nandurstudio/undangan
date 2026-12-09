@@ -17,17 +17,25 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() ?? "";
+    const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const rawPageSize = Number.parseInt(searchParams.get("pageSize") ?? "10", 10);
+    const pageSize = [5, 10, 20, 50].includes(rawPageSize) ? rawPageSize : 10;
 
-    const [event, stats, recentCheckIns, eventGuests] = await Promise.all([
+    const [event, stats, totalRecent, recentCheckIns, eventGuests] = await Promise.all([
       prisma.event.findUnique({
         where: { id: session.eventId },
         select: { enabledQrCategories: true },
       }),
       getLiveStats(session.eventId),
+      prisma.checkIn.count({
+        where: { guest: { eventId: session.eventId } },
+      }),
       prisma.checkIn.findMany({
         where: { guest: { eventId: session.eventId } },
         orderBy: { checkedInAt: "desc" },
-        take: 12,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
         include: {
           guest: {
             select: {
@@ -64,10 +72,18 @@ export async function GET(request: Request) {
             .slice(0, 12)
         : [];
 
+    const totalPages = Math.max(1, Math.ceil(totalRecent / pageSize));
+
     return NextResponse.json({
       ok: true,
       enabledQrCategories: event?.enabledQrCategories ?? ["ABSENSI"],
       stats,
+      recentPagination: {
+        page: Math.min(page, totalPages),
+        pageSize,
+        total: totalRecent,
+        totalPages,
+      },
       recentCheckIns: recentCheckIns.map((item) => ({
         id: item.id,
         category: item.category,

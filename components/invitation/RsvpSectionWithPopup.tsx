@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Pencil } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import OrnamentCard from "@/components/invitation/OrnamentCard";
@@ -41,6 +42,9 @@ export default function RsvpSectionWithPopup({
   const [dismissed, setDismissed] = useState(false);
   const [submitted, setSubmitted] = useState(
     Boolean(initial && initial.attendance !== "MENUNGGU"),
+  );
+  const [accordionOpen, setAccordionOpen] = useState(
+    !Boolean(initial && initial.attendance !== "MENUNGGU"),
   );
 
   const syncPopupRect = useCallback(() => {
@@ -111,25 +115,76 @@ export default function RsvpSectionWithPopup({
 
   function handleSubmitted() {
     setSubmitted(true);
+    setAccordionOpen(false);
     window.setTimeout(() => {
       setPopupOpen(false);
       setDismissed(true);
-    }, 1100);
+    }, 900);
   }
 
   return (
     <>
       <div ref={sectionRef} className="h-full">
         <OrnamentCard variant="light" className="h-full p-5 sm:p-7 backdrop-blur-md">
-          <RsvpForm
-            token={token}
-            invitedCount={invitedCount}
-            allowDelegation={allowDelegation}
-            guestName={guestName}
-            guestDepartment={guestDepartment}
-            initial={initial}
-            onSubmitted={() => setSubmitted(true)}
-          />
+          {submitted ? (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setAccordionOpen((prev) => !prev)}
+                aria-expanded={accordionOpen}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#c69a2f]/40 bg-gradient-to-r from-[#fbf5e3] to-[#fffdf8] px-4 py-3 text-left transition hover:border-[#c69a2f] cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#c69a2f]/15 text-[#917c52]">
+                    <Pencil className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-serif text-sm font-bold text-[#1a1405]">
+                      Edit / Ubah Konfirmasi
+                    </p>
+                    <p className="text-[11px] text-[#735118]">
+                      Anda sudah mengisi konfirmasi kehadiran. Ketuk untuk mengubah.
+                    </p>
+                  </div>
+                </div>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#917c52] transition-transform duration-200 ${
+                    accordionOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {accordionOpen && (
+                <div className="pt-1">
+                  <RsvpForm
+                    token={token}
+                    invitedCount={invitedCount}
+                    allowDelegation={allowDelegation}
+                    guestName={guestName}
+                    guestDepartment={guestDepartment}
+                    initial={initial}
+                    onSubmitted={() => {
+                      setSubmitted(true);
+                      setAccordionOpen(false);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <RsvpForm
+              token={token}
+              invitedCount={invitedCount}
+              allowDelegation={allowDelegation}
+              guestName={guestName}
+              guestDepartment={guestDepartment}
+              initial={initial}
+              onSubmitted={() => {
+                setSubmitted(true);
+                setAccordionOpen(false);
+              }}
+            />
+          )}
         </OrnamentCard>
       </div>
 

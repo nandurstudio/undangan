@@ -112,6 +112,7 @@ export type GuestTagFilter = "ALL" | GuestTag;
 export type GuestSortField =
   | "name"
   | "nik"
+  | "contact"
   | "department"
   | "accommodation"
   | "role"

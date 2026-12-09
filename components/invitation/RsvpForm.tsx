@@ -219,6 +219,15 @@ export default function RsvpForm({
           : "Konfirmasi kehadiran berhasil terkirim. Terima kasih atas konfirmasi Anda!",
       );
       router.refresh();
+      window.dispatchEvent(
+        new CustomEvent("kngreat-rsvp-submitted", {
+          detail: {
+            guestName: guestName ?? "",
+            attendance,
+            wish: wish.trim(),
+          },
+        }),
+      );
       onSubmitted?.();
     } catch {
       setStatus("error");

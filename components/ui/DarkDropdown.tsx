@@ -116,6 +116,7 @@ export function DarkMultiSelect({
   ariaLabel,
   className = "",
   menuClassName = "",
+  align = "left",
 }: {
   selectedValues: string[];
   options: DarkDropdownOption[];
@@ -125,6 +126,7 @@ export function DarkMultiSelect({
   ariaLabel?: string;
   className?: string;
   menuClassName?: string;
+  align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -175,7 +177,9 @@ export function DarkMultiSelect({
 
       {open && (
         <div
-          className={`absolute left-0 right-0 z-50 mt-1.5 min-w-[230px] overflow-hidden rounded-2xl border border-[#c69a2f]/45 bg-[#0d0f12] p-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.85)] ${menuClassName}`}
+          className={`absolute z-50 mt-1.5 min-w-[230px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#c69a2f]/45 bg-[#0d0f12] p-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.85)] ${
+            align === "right" ? "right-0 left-auto" : "left-0 right-0"
+          } ${menuClassName}`}
         >
           <div className="max-h-72 space-y-0.5 overflow-y-auto scrollbar-thin">
             {onClear && (

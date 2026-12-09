@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -73,6 +73,96 @@ export default function QrPassesPanel({
   passes: QrPassItem[];
 }) {
   const [activePass, setActivePass] = useState<QrPassItem | null>(null);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [modalStyle, setModalStyle] = useState<React.CSSProperties>({});
+  const [backdropOpacity, setBackdropOpacity] = useState(0);
+  const activeTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const openPassLightbox = (pass: QrPassItem, btnEl: HTMLButtonElement) => {
+    activeTriggerRef.current = btnEl;
+    const rect = btnEl.getBoundingClientRect();
+    setModalStyle({
+      position: "fixed",
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      transform: "scale(1)",
+      borderRadius: "1rem",
+      opacity: 0.95,
+      transition: "none",
+    });
+    setActivePass(pass);
+    setIsAnimating(true);
+    setBackdropOpacity(0);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const targetWidth = Math.min(vw * 0.9, 400);
+        const targetHeight = Math.min(vh * 0.85, 520);
+        const targetLeft = (vw - targetWidth) / 2;
+        const targetTop = (vh - targetHeight) / 2;
+
+        setBackdropOpacity(1);
+        setModalStyle({
+          position: "fixed",
+          top: `${targetTop}px`,
+          left: `${targetLeft}px`,
+          width: `${targetWidth}px`,
+          height: `${targetHeight}px`,
+          transform: "scale(1)",
+          borderRadius: "1.75rem",
+          opacity: 1,
+          transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+        });
+        window.setTimeout(() => setIsAnimating(false), 500);
+      });
+    });
+  };
+
+  const closePassLightbox = useCallback(() => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setBackdropOpacity(0);
+
+    if (activeTriggerRef.current) {
+      const rect = activeTriggerRef.current.getBoundingClientRect();
+      setModalStyle({
+        position: "fixed",
+        top: `${rect.top}px`,
+        left: `${rect.left}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        transform: "scale(1)",
+        borderRadius: "1rem",
+        opacity: 0,
+        transition: "all 0.42s cubic-bezier(0.25, 1, 0.5, 1)",
+      });
+    } else {
+      setModalStyle((prev) => ({
+        ...prev,
+        opacity: 0,
+        transform: "scale(0.8)",
+        transition: "all 0.3s ease",
+      }));
+    }
+
+    window.setTimeout(() => {
+      setActivePass(null);
+      setIsAnimating(false);
+    }, 420);
+  }, [isAnimating]);
+
+  useEffect(() => {
+    if (!activePass) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closePassLightbox();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activePass, closePassLightbox]);
 
   if (passes.length === 0) return null;
 
@@ -177,7 +267,7 @@ export default function QrPassesPanel({
                   <button
                     type="button"
                     disabled={isClaimed}
-                    onClick={() => !isClaimed && setActivePass(pass)}
+                    onClick={(e) => !isClaimed && openPassLightbox(pass, e.currentTarget)}
                     className={`relative rounded-xl bg-white p-2 shadow-lg transition ${
                       isClaimed
                         ? "cursor-not-allowed"
@@ -212,21 +302,26 @@ export default function QrPassesPanel({
         })}
       </div>
 
-      {/* Modal Zoom QR untuk E-Voucher / Pass */}
+      {/* Modal Zoom QR untuk E-Voucher / Pass dengan animasi pop-in & pop-out */}
       {activePass &&
         typeof document !== "undefined" &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            onClick={() => setActivePass(null)}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-lg p-4"
+            onClick={closePassLightbox}
+            style={{
+              opacity: backdropOpacity,
+              transition: "opacity 0.4s ease",
+            }}
+            className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-lg"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl border-2 border-[#c69a2f] bg-[#14161a] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
+              style={modalStyle}
+              className="flex flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-[#c69a2f] bg-[#14161a] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
             >
-              <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-[#c69a2f]/40 bg-[#c69a2f]/15">
+              <div className="mx-auto mb-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#c69a2f]/40 bg-[#c69a2f]/15">
                 <CategoryIcon category={activePass.category} />
               </div>
               <span className="inline-block rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]">
@@ -244,16 +339,16 @@ export default function QrPassesPanel({
                 <img
                   src={activePass.qrSrc}
                   alt={CATEGORY_META[activePass.category].label}
-                  width={240}
-                  height={240}
-                  className="h-[220px] w-[220px]"
+                  width={220}
+                  height={220}
+                  className="h-[200px] w-[200px]"
                 />
               </div>
 
               <button
                 type="button"
-                onClick={() => setActivePass(null)}
-                className="mt-6 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2.5 text-xs font-extrabold uppercase tracking-wider text-black"
+                onClick={closePassLightbox}
+                className="mt-6 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2.5 text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer"
               >
                 Tutup
               </button>

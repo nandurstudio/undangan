@@ -56,6 +56,7 @@ export function parseGuestQueryParams(searchParams: URLSearchParams): Required<G
   const allowedSorts: GuestSortField[] = [
     "name",
     "nik",
+    "contact",
     "department",
     "accommodation",
     "role",
@@ -258,6 +259,13 @@ function buildGuestOrderBy(
   switch (sortBy) {
     case "nik":
       return [{ nik: { sort: sortDir, nulls: "last" } }, { name: "asc" }];
+    case "contact":
+      return [
+        { emailKantor: { sort: sortDir, nulls: "last" } },
+        { emailPribadi: { sort: sortDir, nulls: "last" } },
+        { phone: { sort: sortDir, nulls: "last" } },
+        { name: "asc" },
+      ];
     case "department":
       return [{ department: { sort: sortDir, nulls: "last" } }, { name: "asc" }];
     case "accommodation":

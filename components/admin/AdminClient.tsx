@@ -4,12 +4,15 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Briefcase,
   Bus,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Clock,
   Copy,
   Download,
   Eye,
@@ -18,11 +21,13 @@ import {
   Lock,
   LogOut,
   Mail,
+  MailWarning,
   MessageSquareQuote,
   MessageSquareText,
   MonitorPlay,
   Pencil,
   Phone,
+  PhoneOff,
   QrCode,
   Radio,
   RefreshCw,
@@ -202,6 +207,12 @@ export default function AdminClient({
   const [selectedRoles, setSelectedRoles] = useState<GuestRole[]>([]);
   const [selectedTags, setSelectedTags] = useState<GuestTag[]>([]);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [actionMenuGuestId, setActionMenuGuestId] = useState<string | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportFilename, setExportFilename] = useState("");
+  const [exportStatus, setExportStatus] = useState<"idle" | "progress" | "done" | "error">("idle");
+  const [exportProgressPct, setExportProgressPct] = useState(0);
+  const exportInputRef = useRef<HTMLInputElement | null>(null);
   const [sortBy, setSortBy] = useState<GuestSortField>("name");
   const [sortDir, setSortDir] = useState<GuestSortDir>("asc");
   const [page, setPage] = useState<number>(initialPagination.page || 1);
@@ -552,6 +563,69 @@ export default function AdminClient({
     );
   }
 
+  function copyEmailInvitation(guest: AdminGuest) {
+    const emailTarget = guest.emailKantor || guest.emailPribadi;
+    const inviteUrl = `${window.location.origin}/u/${guest.token}?src=email`;
+    const text = emailTarget
+      ? `Kepada: ${emailTarget}\nSubjek: You're Invited: KNGREAT 2026 — ${guest.name}\nLink: ${inviteUrl}`
+      : `Link Undangan ${guest.name}: ${inviteUrl}`;
+    navigator.clipboard.writeText(text).then(
+      () => notify(`Info email undangan untuk ${guest.name} disalin.`),
+      () => notify("Gagal menyalin info email.", "err"),
+    );
+  }
+
+  function openExportModal() {
+    const defaultName = `peserta-kngreat-${new Date().toISOString().slice(0, 10)}`;
+    setExportFilename(defaultName);
+    setExportStatus("idle");
+    setExportProgressPct(0);
+    setExportModalOpen(true);
+    window.setTimeout(() => {
+      exportInputRef.current?.focus();
+      exportInputRef.current?.select();
+    }, 30);
+  }
+
+  async function handleConfirmExport() {
+    const cleanName = exportFilename.trim().replace(/\.csv$/i, "") || "peserta-kngreat";
+    setExportStatus("progress");
+    setExportProgressPct(30);
+    try {
+      const res = await fetch(exportUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error("Gagal mengunduh CSV.");
+      setExportProgressPct(75);
+      const blob = await res.blob();
+      setExportProgressPct(100);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${cleanName}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setExportStatus("done");
+      notify(`File ${cleanName}.csv berhasil diunduh.`);
+      window.setTimeout(() => setExportModalOpen(false), 650);
+    } catch {
+      setExportStatus("error");
+      notify("Gagal mengekspor CSV.", "err");
+    }
+  }
+
+  useEffect(() => {
+    if (!actionMenuGuestId) return;
+    function onPointerDown(e: PointerEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest("[data-action-menu-root]")) {
+        setActionMenuGuestId(null);
+      }
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [actionMenuGuestId]);
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setAuthError("");
@@ -850,39 +924,43 @@ export default function AdminClient({
 
         {tab === "guests" ? (
           <div className="space-y-3">
-            {/* Compact KPI Strip (clickable quick filters) */}
+            {/* Compact KPI Strip (clickable multi-select quick filters) */}
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-10">
               {[
-                { key: "ALL" as GuestFilterType, label: "Total", val: summary.total, cls: "text-white" },
-                { key: "SENT" as GuestFilterType, label: "Sent", val: summary.sent, cls: "text-emerald-300" },
-                { key: "NOT_SENT" as GuestFilterType, label: "Blm Sent", val: summary.notSent, cls: "text-white/60" },
-                { key: "OPENED" as GuestFilterType, label: "Dibuka", val: summary.opened, cls: "text-sky-300" },
-                { key: "NOT_OPENED" as GuestFilterType, label: "Blm Buka", val: summary.notOpened, cls: "text-white/60" },
-                { key: "HADIR" as GuestFilterType, label: "Join", val: summary.hadir, cls: "text-emerald-300" },
-                { key: "TIDAK_HADIR" as GuestFilterType, label: "Tdk Join", val: summary.tidakHadir, cls: "text-rose-300" },
-                { key: "CHECKED_IN" as GuestFilterType, label: "Check-in", val: summary.checkedIn, cls: "text-amber-300" },
-                { key: "MISSING_EMAIL" as GuestFilterType, label: "No Email", val: summary.missingEmail, cls: "text-orange-300" },
-                { key: "MISSING_WA" as GuestFilterType, label: "No WA", val: summary.missingWa, cls: "text-orange-300" },
+                { key: "ALL" as GuestFilterType, label: "Total", val: summary.total, cls: "text-white", icon: Users },
+                { key: "SENT" as GuestFilterType, label: "Sent", val: summary.sent, cls: "text-emerald-300", icon: Send },
+                { key: "NOT_SENT" as GuestFilterType, label: "Blm Sent", val: summary.notSent, cls: "text-white/60", icon: Clock },
+                { key: "OPENED" as GuestFilterType, label: "Dibuka", val: summary.opened, cls: "text-sky-300", icon: Eye },
+                { key: "NOT_OPENED" as GuestFilterType, label: "Blm Buka", val: summary.notOpened, cls: "text-white/60", icon: EyeOff },
+                { key: "HADIR" as GuestFilterType, label: "Join", val: summary.hadir, cls: "text-emerald-300", icon: UserCheck },
+                { key: "TIDAK_HADIR" as GuestFilterType, label: "Tdk Join", val: summary.tidakHadir, cls: "text-rose-300", icon: XCircle },
+                { key: "CHECKED_IN" as GuestFilterType, label: "Check-in", val: summary.checkedIn, cls: "text-amber-300", icon: QrCode },
+                { key: "MISSING_EMAIL" as GuestFilterType, label: "No Email", val: summary.missingEmail, cls: "text-orange-300", icon: MailWarning },
+                { key: "MISSING_WA" as GuestFilterType, label: "No WA", val: summary.missingWa, cls: "text-orange-300", icon: PhoneOff },
               ].map((item) => {
                 const active =
                   item.key === "ALL"
                     ? selectedFilters.length === 0
                     : selectedFilters.includes(item.key);
+                const Icon = item.icon;
                 return (
                   <button
                     key={item.key}
                     type="button"
                     onClick={() => toggleStatusFilter(item.key)}
-                    className={`rounded-xl border px-2.5 py-1.5 text-left transition ${
+                    className={`rounded-xl border px-2 py-2 text-center transition cursor-pointer ${
                       active
                         ? "border-amber-300/60 bg-amber-300/10"
                         : "border-white/10 bg-[#14171d] hover:border-white/25"
                     }`}
                   >
-                    <p className="truncate text-[10px] uppercase tracking-wider text-white/50">
-                      {item.label}
+                    <p className="inline-flex items-center justify-center gap-1 truncate text-[10px] uppercase tracking-wider text-white/55">
+                      <Icon className={`h-3 w-3 shrink-0 ${item.cls}`} />
+                      <span className="truncate">{item.label}</span>
                     </p>
-                    <p className={`text-sm font-bold sm:text-base ${item.cls}`}>{item.val}</p>
+                    <p className={`mt-0.5 font-display text-lg font-extrabold leading-tight sm:text-xl ${item.cls}`}>
+                      {item.val}
+                    </p>
                   </button>
                 );
               })}
@@ -993,6 +1071,7 @@ export default function AdminClient({
 
                 <DarkMultiSelect
                   className="min-w-[175px]"
+                  align="right"
                   ariaLabel="Filter Status"
                   placeholder="Semua Status"
                   selectedValues={selectedFilters}
@@ -1026,14 +1105,15 @@ export default function AdminClient({
                   <span className="hidden sm:inline">Refresh</span>
                 </button>
 
-                <a
-                  href={exportUrl}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                <button
+                  type="button"
+                  onClick={openExportModal}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
                   title="Export CSV sesuai filter & urutan saat ini"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Export CSV
-                </a>
+                </button>
 
                 {canMutate && (
                   <button
@@ -1070,7 +1150,13 @@ export default function AdminClient({
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="font-mono text-[10px] text-white/45">#{rowNumber}</span>
-                              <span className="truncate font-semibold text-white">{g.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => setDetailGuest(g)}
+                                className="truncate text-left font-semibold text-white hover:text-[#edd58c] hover:underline underline-offset-2 cursor-pointer"
+                              >
+                                {g.name}
+                              </button>
                               {g.tag === "PANITIA" && (
                                 <span
                                   className={`inline-flex rounded-full border px-1.5 py-0.2 text-[9px] font-semibold ${tagInfo.cls}`}
@@ -1091,31 +1177,7 @@ export default function AdminClient({
                             </p>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => copyInviteLink(g)}
-                              className="rounded-lg border border-white/10 bg-white/5 p-1.5 text-white/65"
-                              title="Copy Link"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => copyWaInvitation(g)}
-                              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-1.5 text-emerald-300"
-                              title="Copy Undangan WA Lengkap"
-                            >
-                              <MessageSquareText className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDetailGuest(g)}
-                              className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-1.5 text-sky-300"
-                              title="Detail"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </button>
+                          <div className="flex shrink-0 items-center gap-1" data-action-menu-root>
                             {canMutate && (
                               <>
                                 <button
@@ -1138,13 +1200,74 @@ export default function AdminClient({
                                 )}
                               </>
                             )}
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActionMenuGuestId((prev) => (prev === g.id ? null : g.id))
+                                }
+                                className="inline-flex items-center gap-0.5 rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[10px] font-semibold text-white/80 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
+                                title="Bagikan / Copy Undangan"
+                              >
+                                <span>Kirim</span>
+                                <ChevronDown className="h-3 w-3" />
+                              </button>
+                              {actionMenuGuestId === g.id && (
+                                <div className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-xl border border-[#c69a2f]/45 bg-[#0d0f12] p-1 shadow-[0_14px_34px_rgba(0,0,0,0.85)]">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      copyInviteLink(g);
+                                      setActionMenuGuestId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-white/90 hover:bg-white/10"
+                                  >
+                                    <Copy className="h-3.5 w-3.5 text-white/70" />
+                                    <span>Copy Link</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      copyWaInvitation(g);
+                                      setActionMenuGuestId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-emerald-300 hover:bg-white/10"
+                                  >
+                                    <MessageSquareText className="h-3.5 w-3.5" />
+                                    <span>Copy WA</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      copyTeamsInvitation(g);
+                                      setActionMenuGuestId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-sky-300 hover:bg-white/10"
+                                  >
+                                    <Users className="h-3.5 w-3.5" />
+                                    <span>Copy Teams</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      copyEmailInvitation(g);
+                                      setActionMenuGuestId(null);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-amber-200 hover:bg-white/10"
+                                  >
+                                    <Mail className="h-3.5 w-3.5" />
+                                    <span>Copy Email</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-white/70">
                           {g.emailKantor && (
                             <span className="inline-flex max-w-full items-center gap-1 truncate">
-                              <Mail className="h-3 w-3 shrink-0 text-sky-300" />
+                              <Briefcase className="h-3 w-3 shrink-0 text-sky-300" />
                               <span className="truncate">{g.emailKantor}</span>
                             </span>
                           )}
@@ -1177,7 +1300,7 @@ export default function AdminClient({
                             }`}
                           >
                             <Send className="h-2.5 w-2.5" />
-                            {g.sentAt ? "Sent" : "Blm Sent"}
+                            {g.sentAt ? "Sent" : "Belum Sent"}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold ${
@@ -1187,7 +1310,7 @@ export default function AdminClient({
                             }`}
                           >
                             {g.firstOpenedAt ? <Eye className="h-2.5 w-2.5" /> : <EyeOff className="h-2.5 w-2.5" />}
-                            {g.firstOpenedAt ? `Buka ${g.openCount}×` : "Blm Buka"}
+                            {g.firstOpenedAt ? `Buka ${g.openCount}×` : "Belum Buka"}
                           </span>
                           <span
                             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold ${rsvpInfo.cls}`}
@@ -1227,7 +1350,15 @@ export default function AdminClient({
                           Nama &amp; NIK {renderSortIcon("name")}
                         </button>
                       </th>
-                      <th className="w-[22%] px-2 py-2">Kontak (Email &amp; WA)</th>
+                      <th className="w-[22%] px-2 py-2">
+                        <button
+                          type="button"
+                          onClick={() => handleSort("contact")}
+                          className="inline-flex items-center gap-1 hover:text-white"
+                        >
+                          Kontak (Email &amp; WA) {renderSortIcon("contact")}
+                        </button>
+                      </th>
                       <th className="hidden w-[16%] px-2 py-2 lg:table-cell">
                         <button
                           type="button"
@@ -1302,9 +1433,14 @@ export default function AdminClient({
 
                             <td className="px-2 py-1.5">
                               <div className="flex items-center gap-1.5">
-                                <span className="truncate font-semibold text-white" title={g.name}>
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailGuest(g)}
+                                  className="truncate text-left font-semibold text-white hover:text-[#edd58c] hover:underline underline-offset-2 cursor-pointer"
+                                  title={`Lihat detail ${g.name}`}
+                                >
                                   {g.name}
-                                </span>
+                                </button>
                                 {g.tag === "PANITIA" && (
                                   <span
                                     className={`shrink-0 rounded-full border px-1.5 py-0 text-[9px] font-semibold ${tagInfo.cls}`}
@@ -1344,8 +1480,8 @@ export default function AdminClient({
                             <td className="px-2 py-1.5 text-[10px]">
                               <div className="space-y-0.5">
                                 {g.emailKantor && (
-                                  <div className="flex items-center gap-1 text-white/80" title={g.emailKantor}>
-                                    <Mail className="h-2.5 w-2.5 shrink-0 text-sky-300" />
+                                  <div className="flex items-center gap-1 text-white/80" title={`Email Kantor: ${g.emailKantor}`}>
+                                    <Briefcase className="h-2.5 w-2.5 shrink-0 text-sky-300" />
                                     <span className="truncate">{g.emailKantor}</span>
                                   </div>
                                 )}
@@ -1411,7 +1547,7 @@ export default function AdminClient({
                                   title={g.sentAt ? `${g.sentVia ?? "Sent"} (${formatTimeId(g.sentAt)})` : "Belum dikirim"}
                                 >
                                   <Send className="h-2.5 w-2.5" />
-                                  {g.sentAt ? `Sent${g.sentCount > 1 ? ` ${g.sentCount}×` : ""}` : "Blm"}
+                                  {g.sentAt ? `Sent${g.sentCount > 1 ? ` ${g.sentCount}×` : ""}` : "Belum"}
                                 </span>
                                 {g.firstOpenedAt ? (
                                   <span
@@ -1424,7 +1560,7 @@ export default function AdminClient({
                                 ) : (
                                   <span className="inline-flex items-center gap-1 text-[9px] text-white/35">
                                     <EyeOff className="h-2.5 w-2.5" />
-                                    Blm buka
+                                    Belum buka
                                   </span>
                                 )}
                               </div>
@@ -1454,37 +1590,13 @@ export default function AdminClient({
                             </td>
 
                             <td className="px-2 py-1.5">
-                              <div className="flex items-center justify-end gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => copyInviteLink(g)}
-                                  className="rounded-lg border border-white/10 bg-white/5 p-1 text-white/65 hover:bg-white/10 hover:text-white"
-                                  title="Copy Link"
-                                >
-                                  <Copy className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => copyWaInvitation(g)}
-                                  className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-1 text-emerald-300 hover:bg-emerald-500/20"
-                                  title="Copy Undangan WA Lengkap"
-                                >
-                                  <MessageSquareText className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDetailGuest(g)}
-                                  className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-1 text-sky-300 hover:bg-sky-500/20"
-                                  title="Detail"
-                                >
-                                  <Eye className="h-3 w-3" />
-                                </button>
+                              <div className="flex items-center justify-end gap-1" data-action-menu-root>
                                 {canMutate && (
                                   <>
                                     <button
                                       type="button"
                                       onClick={() => openEditModal(g)}
-                                      className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-1 text-amber-200 hover:bg-amber-400/20"
+                                      className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-1 text-amber-200 hover:bg-amber-400/20 cursor-pointer"
                                       title="Edit"
                                     >
                                       <Pencil className="h-3 w-3" />
@@ -1493,7 +1605,7 @@ export default function AdminClient({
                                       <button
                                         type="button"
                                         onClick={() => setDeleteTarget(g)}
-                                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20"
+                                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                                         title="Hapus"
                                       >
                                         <Trash2 className="h-3 w-3" />
@@ -1501,6 +1613,67 @@ export default function AdminClient({
                                     )}
                                   </>
                                 )}
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActionMenuGuestId((prev) => (prev === g.id ? null : g.id))
+                                    }
+                                    className="inline-flex items-center gap-0.5 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/80 hover:border-[#c69a2f]/50 hover:text-[#edd58c] cursor-pointer"
+                                    title="Bagikan / Copy Undangan"
+                                  >
+                                    <span>Kirim</span>
+                                    <ChevronDown className="h-3 w-3" />
+                                  </button>
+                                  {actionMenuGuestId === g.id && (
+                                    <div className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-xl border border-[#c69a2f]/45 bg-[#0d0f12] p-1 shadow-[0_14px_34px_rgba(0,0,0,0.85)]">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          copyInviteLink(g);
+                                          setActionMenuGuestId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-white/90 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <Copy className="h-3.5 w-3.5 text-white/70" />
+                                        <span>Copy Link</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          copyWaInvitation(g);
+                                          setActionMenuGuestId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-emerald-300 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <MessageSquareText className="h-3.5 w-3.5" />
+                                        <span>Copy WA</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          copyTeamsInvitation(g);
+                                          setActionMenuGuestId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-sky-300 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <Users className="h-3.5 w-3.5" />
+                                        <span>Copy Teams</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          copyEmailInvitation(g);
+                                          setActionMenuGuestId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-amber-200 hover:bg-white/10 cursor-pointer"
+                                      >
+                                        <Mail className="h-3.5 w-3.5" />
+                                        <span>Copy Email</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </td>
                           </tr>
@@ -1524,8 +1697,8 @@ export default function AdminClient({
                   <div className="flex items-center gap-1.5">
                     <span>Tampilkan</span>
                     <DarkSelect
-                      className="w-20"
-                      menuClassName="min-w-[90px]"
+                      className="w-[68px]"
+                      menuClassName="min-w-[68px]"
                       direction="up"
                       ariaLabel="Jumlah data per halaman"
                       value={String(pageSize)}
@@ -1744,7 +1917,7 @@ export default function AdminClient({
                 })}
               </div>
               <p className="mt-1.5 text-[11px] text-white/50">
-                Hanya QR yang berstatus &ldquo;Buka&rdquo; yang muncul di undangan tamu &amp; dapat di-scan.
+                Hanya QR yang berstatus &ldquo;Buka&rdquo; yang muncul di undangan tamu &amp; dapat di-scan. <span className="text-emerald-300/80 font-medium">(Auto-save aktif saat item diklik)</span>
               </p>
             </div>
 
@@ -1829,6 +2002,96 @@ export default function AdminClient({
         onConfirm={confirmDeleteGuest}
         onCancel={() => !deleting && setDeleteTarget(null)}
       />
+
+      {/* Centered Mobile-Friendly Export CSV Confirmation Modal */}
+      {exportModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[#c69a2f]/45 bg-[#14171d] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-[#edd58c]">
+                  Export Data Peserta (CSV)
+                </h3>
+                <p className="mt-0.5 text-xs text-white/60">
+                  Menyesuaikan filter &amp; urutan aktif ({pagination.total} data).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={exportStatus === "progress"}
+                onClick={() => setExportModalOpen(false)}
+                className="rounded-lg p-1 text-white/50 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-white/75">
+                  Nama File
+                </label>
+                <div className="flex items-center overflow-hidden rounded-xl border border-white/15 bg-black/50 focus-within:border-[#c69a2f]">
+                  <input
+                    ref={exportInputRef}
+                    type="text"
+                    value={exportFilename}
+                    onChange={(e) => setExportFilename(e.target.value)}
+                    disabled={exportStatus === "progress"}
+                    className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs text-white outline-none"
+                  />
+                  <span className="border-l border-white/10 bg-white/5 px-2.5 py-2 font-mono text-xs text-[#edd58c]">
+                    .csv
+                  </span>
+                </div>
+              </div>
+
+              {exportStatus !== "idle" && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className={exportStatus === "error" ? "text-rose-300" : "text-emerald-300"}>
+                      {exportStatus === "progress"
+                        ? "Menyiapkan & mengunduh CSV..."
+                        : exportStatus === "done"
+                          ? "Unduhan selesai!"
+                          : "Gagal mengekspor CSV."}
+                    </span>
+                    <span className="font-mono text-white/60">{exportProgressPct}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        exportStatus === "error" ? "bg-rose-400" : "bg-emerald-400"
+                      }`}
+                      style={{ width: `${exportProgressPct}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={exportStatus === "progress"}
+                onClick={() => setExportModalOpen(false)}
+                className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white/80 hover:bg-white/10 disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={exportStatus === "progress"}
+                onClick={() => void handleConfirmExport()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-black hover:bg-emerald-400 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {exportStatus === "progress" ? "Mengunduh..." : "Download CSV"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Centered Mobile-Friendly Logout Confirmation */}
       <ConfirmDialog
