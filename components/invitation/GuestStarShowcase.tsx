@@ -25,6 +25,7 @@ type FloatingIcon = {
   dy: number;
   rot: number;
   scale: number;
+  dur: number;
 };
 
 export default function GuestStarShowcase({
@@ -51,16 +52,18 @@ export default function GuestStarShowcase({
       const id = nextIdRef.current++;
       // Radial burst dari belakang tengah badan menyebar luas keluar layar
       const angle = ((idx / count) * Math.PI * 2) + (Math.random() - 0.5) * 0.35;
-      const dist = 160 + Math.random() * 190;
+      const dist = 220 + Math.random() * 240;
+      const dur = 1.35 + Math.random() * 0.45;
       return {
         id,
         symbol: BURST_SYMBOLS[(id + idx) % BURST_SYMBOLS.length],
-        x: 50 + (Math.random() - 0.5) * 14,
-        y: 44 + (Math.random() - 0.5) * 14,
+        x: 50 + (Math.random() - 0.5) * 10,
+        y: 44 + (Math.random() - 0.5) * 10,
         dx: Math.cos(angle) * dist,
-        dy: Math.sin(angle) * dist - 55,
-        rot: (Math.random() - 0.5) * 160,
-        scale: 0.95 + Math.random() * 0.75,
+        dy: Math.sin(angle) * dist - 45,
+        rot: (Math.random() - 0.5) * 180,
+        scale: 1 + Math.random() * 0.7,
+        dur,
       };
     });
 
@@ -68,7 +71,7 @@ export default function GuestStarShowcase({
     window.setTimeout(() => {
       const ids = new Set(spawned.map((s) => s.id));
       setBursts((prev) => prev.filter((b) => !ids.has(b.id)));
-    }, 1250);
+    }, 1900);
   }
 
   useEffect(() => {
@@ -151,6 +154,30 @@ export default function GuestStarShowcase({
         </span>
       </div>
 
+      {/* Floating Melodies / ? / Stars Burst di belakang siluet (independen dari scale button agar bebas stutter) */}
+      <div className="pointer-events-none absolute inset-0 overflow-visible z-0">
+        {bursts.map((b) => (
+          <span
+            key={b.id}
+            style={
+              {
+                left: `${b.x}%`,
+                top: `${b.y}%`,
+                "--burst-dx": `${b.dx}px`,
+                "--burst-dy": `${b.dy}px`,
+                "--burst-rot": `${b.rot}deg`,
+                "--burst-scale": b.scale,
+                textShadow: "0 0 12px rgba(237,213,140,0.8)",
+                animation: `gueststar-burst ${b.dur.toFixed(2)}s cubic-bezier(0.22, 1, 0.36, 1) forwards`,
+              } as React.CSSProperties
+            }
+            className="absolute will-change-transform font-bold text-2xl sm:text-3xl text-[#edd58c] select-none"
+          >
+            {b.symbol}
+          </span>
+        ))}
+      </div>
+
       {/* Portrait / Silhouette Image (Interactive Tap-Tap-Tap Burst) */}
       <button
         type="button"
@@ -165,29 +192,6 @@ export default function GuestStarShowcase({
             : "opacity-0 translate-y-8 scale-95",
         )}
       >
-        {/* Floating Melodies / ? / Stars Burst dari belakang badan menyebar luas */}
-        <div className="pointer-events-none absolute inset-0 overflow-visible z-0">
-          {bursts.map((b) => (
-            <span
-              key={b.id}
-              style={
-                {
-                  left: `${b.x}%`,
-                  top: `${b.y}%`,
-                  "--burst-dx": `${b.dx}px`,
-                  "--burst-dy": `${b.dy}px`,
-                  "--burst-rot": `${b.rot}deg`,
-                  "--burst-scale": b.scale,
-                  animation: "gueststar-burst 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards",
-                } as React.CSSProperties
-              }
-              className="absolute font-bold text-2xl sm:text-3xl text-[#edd58c] drop-shadow-[0_0_14px_rgba(237,213,140,0.9)] select-none"
-            >
-              {b.symbol}
-            </span>
-          ))}
-        </div>
-
         <Image
           src={activeSrc}
           alt={revealed && guestStarName ? guestStarName : "Mystery Guest Star"}
@@ -214,16 +218,18 @@ export default function GuestStarShowcase({
       <style jsx>{`
         @keyframes gueststar-burst {
           0% {
-            opacity: 0.95;
-            transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+            opacity: 0;
+            transform: translate3d(-50%, -50%, 0) scale(0.4) rotate(0deg);
           }
-          35% {
+          15% {
             opacity: 1;
-            transform: translate(calc(-50% + var(--burst-dx) * 0.55), calc(-50% + var(--burst-dy) * 0.55)) scale(calc(var(--burst-scale) * 1.25)) rotate(calc(var(--burst-rot) * 0.6));
+          }
+          75% {
+            opacity: 0.85;
           }
           100% {
             opacity: 0;
-            transform: translate(calc(-50% + var(--burst-dx)), calc(-50% + var(--burst-dy))) scale(calc(var(--burst-scale) * 0.8)) rotate(var(--burst-rot));
+            transform: translate3d(calc(-50% + var(--burst-dx)), calc(-50% + var(--burst-dy)), 0) scale(var(--burst-scale)) rotate(var(--burst-rot));
           }
         }
       `}</style>

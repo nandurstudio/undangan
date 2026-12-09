@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
@@ -28,15 +28,98 @@ export default function HostShowcase({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [activeHost, setActiveHost] = useState<HostMember | null>(null);
+  const [modalStyle, setModalStyle] = useState<React.CSSProperties>({});
+  const [backdropOpacity, setBackdropOpacity] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const activeTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const openHostLightbox = (member: HostMember, triggerEl: HTMLButtonElement) => {
+    if (isAnimating) return;
+    activeTriggerRef.current = triggerEl;
+    const rect = triggerEl.getBoundingClientRect();
+
+    setIsAnimating(true);
+    setBackdropOpacity(0);
+    setModalStyle({
+      position: "fixed",
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      opacity: 1,
+      transition: "none",
+    });
+    setActiveHost(member);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const aspect = rect.width / Math.max(1, rect.height);
+        let targetHeight = Math.min(vh * 0.74, Math.max(rect.height * 1.6, 420));
+        let targetWidth = targetHeight * aspect;
+        if (targetWidth > vw * 0.86) {
+          targetWidth = vw * 0.86;
+          targetHeight = targetWidth / Math.max(0.2, aspect);
+        }
+        const targetLeft = (vw - targetWidth) / 2;
+        const targetTop = Math.max(20, (vh - targetHeight) / 2 - 14);
+
+        setBackdropOpacity(1);
+        setModalStyle({
+          position: "fixed",
+          top: `${targetTop}px`,
+          left: `${targetLeft}px`,
+          width: `${targetWidth}px`,
+          height: `${targetHeight}px`,
+          opacity: 1,
+          transition: "all 0.48s cubic-bezier(0.16, 1, 0.3, 1)",
+        });
+        window.setTimeout(() => setIsAnimating(false), 480);
+      });
+    });
+  };
+
+  const closeHostLightbox = useCallback(() => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setBackdropOpacity(0);
+
+    if (activeTriggerRef.current) {
+      const rect = activeTriggerRef.current.getBoundingClientRect();
+      setModalStyle({
+        position: "fixed",
+        top: `${rect.top}px`,
+        left: `${rect.left}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        opacity: 1,
+        transition: "all 0.42s cubic-bezier(0.25, 1, 0.5, 1)",
+      });
+    } else {
+      setModalStyle((prev) => ({
+        ...prev,
+        opacity: 0,
+        transform: "scale(0.8)",
+        transition: "all 0.3s ease",
+      }));
+    }
+
+    window.setTimeout(() => {
+      setActiveHost(null);
+      activeTriggerRef.current = null;
+      setIsAnimating(false);
+    }, 420);
+  }, [isAnimating]);
 
   useEffect(() => {
     if (!activeHost) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveHost(null);
+      if (e.key === "Escape") closeHostLightbox();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeHost]);
+  }, [activeHost, closeHostLightbox]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -146,33 +229,37 @@ export default function HostShowcase({
       >
         {hosts && hosts.length > 0 ? (
           <div className="flex items-end justify-center -space-x-6 sm:-space-x-10">
-            {hosts.map((member, idx) => (
-              <button
-                key={member.src}
-                type="button"
-                onClick={() => setActiveHost(member)}
-                aria-label={`Lihat foto ${member.alt}`}
-                className={cn(
-                  "cursor-pointer bg-transparent border-0 p-0 focus:outline-none transition-transform duration-500 hover:scale-[1.04] active:scale-95",
-                  idx === 0 ? "z-10" : "z-20",
-                )}
-              >
-                <Image
-                  src={member.src}
-                  alt={member.alt}
-                  width={520}
-                  height={1320}
-                  priority
-                  sizes="(max-width: 640px) 44vw, 280px"
+            {hosts.map((member, idx) => {
+              const isZoomed = activeHost?.src === member.src;
+              return (
+                <button
+                  key={member.src}
+                  type="button"
+                  onClick={(e) => openHostLightbox(member, e.currentTarget)}
+                  aria-label={`Lihat foto ${member.alt}`}
                   className={cn(
-                    "w-auto object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter",
-                    idx === 0
-                      ? "h-[34dvh] sm:h-[48dvh] md:h-[52dvh]"
-                      : "h-[32dvh] sm:h-[45dvh] md:h-[49dvh]",
+                    "cursor-pointer bg-transparent border-0 p-0 focus:outline-none transition-all duration-300 hover:scale-[1.04] active:scale-95",
+                    idx === 0 ? "z-10" : "z-20",
+                    isZoomed ? "opacity-0" : "opacity-100",
                   )}
-                />
-              </button>
-            ))}
+                >
+                  <Image
+                    src={member.src}
+                    alt={member.alt}
+                    width={520}
+                    height={1320}
+                    priority
+                    sizes="(max-width: 640px) 44vw, 280px"
+                    className={cn(
+                      "w-auto object-contain drop-shadow-[0_22px_45px_rgba(0,0,0,0.92)] filter",
+                      idx === 0
+                        ? "h-[34dvh] sm:h-[48dvh] md:h-[52dvh]"
+                        : "h-[32dvh] sm:h-[45dvh] md:h-[49dvh]",
+                    )}
+                  />
+                </button>
+              );
+            })}
           </div>
         ) : (
           <Image
@@ -217,7 +304,7 @@ export default function HostShowcase({
         )}
       </div>
 
-      {/* Enlarged Transparent PNG Portrait Lightbox (background blurry + bercahaya, klik luar untuk tutup) */}
+      {/* Enlarged Transparent PNG Portrait Lightbox (FLIP zoom-in/out dari posisi elemen, klik luar untuk tutup) */}
       {activeHost &&
         typeof document !== "undefined" &&
         createPortal(
@@ -225,19 +312,29 @@ export default function HostShowcase({
             role="dialog"
             aria-modal="true"
             aria-label={activeHost.alt}
-            onClick={() => setActiveHost(null)}
-            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-up cursor-pointer"
+            onClick={closeHostLightbox}
+            style={{
+              opacity: backdropOpacity,
+              transition: "opacity 0.4s ease",
+            }}
+            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md cursor-pointer"
           >
-            <div className="relative flex flex-col items-center justify-center pointer-events-none">
-              <div className="absolute h-[360px] w-[360px] sm:h-[480px] sm:w-[480px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.42)_0%,_rgba(198,154,47,0.16)_45%,_transparent_72%)] blur-2xl" />
+            <div
+              style={modalStyle}
+              className="pointer-events-none flex flex-col items-center justify-center"
+            >
+              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.45)_0%,_rgba(198,154,47,0.18)_45%,_transparent_72%)] blur-2xl" />
               <Image
                 src={activeHost.src}
                 alt={activeHost.alt}
                 width={640}
                 height={1500}
-                className="relative z-10 h-[68dvh] sm:h-[76dvh] w-auto object-contain drop-shadow-[0_0_40px_rgba(237,213,140,0.5)]"
+                className="relative z-10 h-full w-full object-contain drop-shadow-[0_0_40px_rgba(237,213,140,0.5)]"
               />
-              <p className="relative z-10 mt-3 rounded-full border border-[#c69a2f]/50 bg-black/60 px-5 py-1.5 font-cinzel text-sm sm:text-base font-bold uppercase tracking-[0.18em] text-[#edd58c] backdrop-blur-sm">
+              <p
+                style={{ opacity: backdropOpacity, transition: "opacity 0.25s ease" }}
+                className="relative z-10 mt-2 shrink-0 whitespace-nowrap rounded-full border border-[#c69a2f]/50 bg-black/70 px-5 py-1.5 font-cinzel text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#edd58c] backdrop-blur-sm"
+              >
                 {activeHost.alt}
               </p>
             </div>

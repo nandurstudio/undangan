@@ -363,13 +363,13 @@ export default async function InvitationPage({
             <div className="animate-hero-pulse flex flex-col items-center w-full">
               {/* 1. Header Lockup Centered: Golden Grammy Emblem di atas + KNGREAT 2026 & HOST di tengah */}
               <div className="flex flex-col items-center text-center max-w-full">
-                <div className="relative h-20 w-20 sm:h-28 sm:w-28 md:h-32 md:w-32 shrink-0 drop-shadow-[0_6px_24px_rgba(198,154,47,0.5)]">
+                <div className="relative h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 shrink-0 drop-shadow-[0_6px_24px_rgba(198,154,47,0.5)]">
                   <Image
                     src="/media/emblem.png"
                     alt="Grammy Gold Emblem"
                     fill
                     priority
-                    sizes="(max-width: 640px) 80px, 128px"
+                    sizes="(max-width: 640px) 96px, 144px"
                     className="object-contain"
                   />
                 </div>
@@ -394,55 +394,65 @@ export default async function InvitationPage({
                 GRAMMY
               </h1>
 
-              {/* Kepanjangan GRAMMY dengan G, R, A, M, M, Y bold (single line di semua ukuran layar) */}
-              <p className="mt-2.5 w-full max-w-none px-1 whitespace-nowrap font-sans text-[clamp(7.5px,2.4vw,15px)] font-normal tracking-[0.01em] sm:tracking-wide text-[#f6ecd4]/90 leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                <strong className="font-extrabold text-[#edd58c]">G</strong>athering of{" "}
-                <strong className="font-extrabold text-[#edd58c]">R</strong>emarkable{" "}
-                <strong className="font-extrabold text-[#edd58c]">A</strong>chievements,{" "}
-                <strong className="font-extrabold text-[#edd58c]">M</strong>otivation &amp;{" "}
-                <strong className="font-extrabold text-[#edd58c]">M</strong>eaningful{" "}
-                <strong className="font-extrabold text-[#edd58c]">Y</strong>ear
+              {/* Kepanjangan GRAMMY dengan G, R, A, M, M, Y Cinzel Gold & editorial serif italic (single line di semua ukuran layar) */}
+              <p className="mt-2.5 w-full max-w-none px-1 whitespace-nowrap font-serif italic text-[clamp(9px,2.45vw,16px)] font-normal tracking-[0.03em] sm:tracking-[0.06em] text-[#f6ecd4]/95 leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.88)]">
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">G</strong>athering of{" "}
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">R</strong>emarkable{" "}
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">A</strong>chievements,{" "}
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">M</strong>otivation &amp;{" "}
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">M</strong>eaningful{" "}
+                <strong className="font-cinzel not-italic font-extrabold text-[#edd58c]">Y</strong>ear
               </p>
 
-              {/* 4. Detail Acara Dinamis (Tanggal, Waktu, Tempat — Gold Luxury Card) */}
-              <div className="mt-6 sm:mt-8 flex flex-col items-start gap-3 sm:gap-4 w-full max-w-[340px] sm:max-w-fit mx-auto rounded-2xl border border-[#c69a2f]/40 bg-gradient-to-b from-black/55 to-[#14110a]/75 px-4 py-3.5 sm:px-7 sm:py-5 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(237,213,140,0.12)]">
-                {/* Tanggal */}
-                <div className="flex items-center justify-start gap-3 text-white/95">
-                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
-                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                  </span>
-                  <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
-                    {eventDateFormatted}
-                  </span>
-                </div>
+              {/* 4. Detail Acara Dinamis (Tanggal, Waktu, Tempat — Gold Luxury Ornament Card) */}
+              <OrnamentCard
+                variant="dark"
+                className="mt-6 sm:mt-8 w-full max-w-[340px] sm:max-w-fit mx-auto rounded-2xl border-[#c69a2f]/45 bg-gradient-to-b from-black/65 via-[#14110a]/80 to-[#0e0c07]/90 px-5 py-4 sm:px-8 sm:py-5 backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(237,213,140,0.16)]"
+              >
+                {/* Inner hairline gold frame & center top/bottom diamond */}
+                <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#c69a2f]/20" />
+                <span aria-hidden="true" className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 border border-[#edd58c]/70 bg-[#14110a]" />
+                <span aria-hidden="true" className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 border border-[#edd58c]/70 bg-[#14110a]" />
 
-                {/* Waktu */}
-                <div className="flex items-center justify-start gap-3 text-white/95">
-                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
-                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </span>
-                  <span className="font-display text-sm sm:text-lg md:text-xl font-bold tracking-wider text-[#edd58c] text-left">
-                    {eventTimeFormatted}
-                  </span>
-                </div>
+                <div className="flex flex-col items-start gap-3 sm:gap-4">
+                  {/* Tanggal */}
+                  <div className="flex items-center justify-start gap-3 text-white/95">
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                      <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </span>
+                    <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
+                      {eventDateFormatted}
+                    </span>
+                  </div>
 
-                {/* Tempat / Lokasi */}
-                <div className="flex items-center justify-start gap-3 text-white/95">
-                  <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
-                    <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </span>
-                  <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
-                    {venueSummary}
-                  </span>
+                  {/* Waktu */}
+                  <div className="flex items-center justify-start gap-3 text-white/95">
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                      <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </span>
+                    <span className="font-display text-sm sm:text-lg md:text-xl font-bold tracking-wider text-[#edd58c] text-left">
+                      {eventTimeFormatted}
+                    </span>
+                  </div>
+
+                  {/* Tempat / Lokasi */}
+                  <div className="flex items-center justify-start gap-3 text-white/95">
+                    <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-[#c69a2f]/45 bg-[#c69a2f]/15 text-[#edd58c]">
+                      <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                    </span>
+                    <span className="font-display text-sm sm:text-lg md:text-xl font-semibold tracking-wide text-[#f6ecd4] text-left">
+                      {venueSummary}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </OrnamentCard>
             </div>
           </div>
 
