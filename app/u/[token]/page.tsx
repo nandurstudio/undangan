@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import React, { cache } from "react";
@@ -217,6 +218,32 @@ export default async function InvitationPage({
 
   if (!guest) {
     notFound();
+  }
+
+  // Catat pembukaan undangan oleh tamu (abaikan token demo & bot link preview)
+  if (guest.token !== "demo") {
+    try {
+      const ua = (await headers()).get("user-agent") ?? "";
+      const isPreviewBot =
+        /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Googlebot|bingbot|Applebot/i.test(
+          ua,
+        );
+      if (!isPreviewBot) {
+        const now = new Date();
+        void prisma.guest
+          .update({
+            where: { id: guest.id },
+            data: {
+              ...(guest.firstOpenedAt ? {} : { firstOpenedAt: now }),
+              lastOpenedAt: now,
+              openCount: { increment: 1 },
+            },
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // Abaikan jika gagal membaca headers/tracking
+    }
   }
 
   const toName = pickParam(sp.to);

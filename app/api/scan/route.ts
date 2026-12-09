@@ -24,7 +24,7 @@ const scanSchema = z.object({
 function extractTokenAndCategory(
   raw: string,
   fallbackCategory: CheckInCategoryType,
-): { token: string; category: CheckInCategoryType; isUrl: boolean } {
+): { token: string; category: CheckInCategoryType; isUrl: boolean; fromEmailQr: boolean; toName?: string } {
   const trimmed = raw.trim().replace(/^["']+|["']+$/g, "").trim();
 
   try {
@@ -33,6 +33,9 @@ function extractTokenAndCategory(
       : new URL(trimmed, "http://localhost");
     const t = parsedUrl.searchParams.get("t");
     const c = parsedUrl.searchParams.get("c");
+    const fromEmailQr = parsedUrl.searchParams.get("src") === "email";
+    const rawTo = parsedUrl.searchParams.get("to");
+    const toName = rawTo ? safeDecodeUriComponent(rawTo).trim() : undefined;
     const resolvedCategory = c ? normalizeCategory(c) : fallbackCategory;
 
     if (t && t.trim()) {
@@ -40,6 +43,8 @@ function extractTokenAndCategory(
         token: safeDecodeUriComponent(t).trim(),
         category: resolvedCategory,
         isUrl: true,
+        fromEmailQr,
+        toName,
       };
     }
 
@@ -49,13 +54,15 @@ function extractTokenAndCategory(
         token: safeDecodeUriComponent(match[1]).trim(),
         category: resolvedCategory,
         isUrl: true,
+        fromEmailQr,
+        toName,
       };
     }
   } catch {
     // Fallback to raw token
   }
 
-  return { token: trimmed, category: fallbackCategory, isUrl: false };
+  return { token: trimmed, category: fallbackCategory, isUrl: false, fromEmailQr: false };
 }
 
 export async function POST(request: Request) {
@@ -80,7 +87,7 @@ export async function POST(request: Request) {
     }
 
     const fallbackCategory = parsed.data.category ?? "ABSENSI";
-    const { token, category, isUrl } = extractTokenAndCategory(
+    const { token, category, isUrl, fromEmailQr, toName } = extractTokenAndCategory(
       parsed.data.raw,
       fallbackCategory,
     );
@@ -97,6 +104,20 @@ export async function POST(request: Request) {
       where: { token },
       include: guestInclude,
     });
+
+    if (token === "demo" && fromEmailQr && toName) {
+      const normalizedTo = normalizeSearchKey(toName);
+      if (normalizedTo.length >= 2) {
+        const candidates = await prisma.guest.findMany({
+          where: { eventId: session.eventId },
+          include: guestInclude,
+        });
+        const matched = candidates.find(
+          (c) => normalizeSearchKey(c.name) === normalizedTo,
+        );
+        if (matched) guest = matched;
+      }
+    }
 
     if (!guest) {
       guest = await prisma.guest.findFirst({

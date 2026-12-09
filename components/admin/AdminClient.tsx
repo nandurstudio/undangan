@@ -29,7 +29,11 @@ type AdminGuest = {
   name: string;
   department: string | null;
   phone: string | null;
+  accommodation?: string | null;
   invitedCount: number;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
+  openCount: number;
   attendance: "MENUNGGU" | "HADIR" | "TIDAK_HADIR" | "DIWAKILKAN";
   rsvpGuestCount: number;
   wish: string | null;
@@ -104,7 +108,7 @@ export default function AdminClient({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<
-    "ALL" | "HADIR" | "TIDAK_HADIR" | "MENUNGGU" | "CHECKED_IN"
+    "ALL" | "HADIR" | "TIDAK_HADIR" | "MENUNGGU" | "CHECKED_IN" | "OPENED" | "NOT_OPENED"
   >("ALL");
 
   // Add Guest Form
@@ -158,16 +162,21 @@ export default function AdminClient({
     const hadir = guests.filter((g) => g.attendance === "HADIR").length;
     const tidakHadir = guests.filter((g) => g.attendance === "TIDAK_HADIR").length;
     const checkedIn = guests.filter((g) => Boolean(g.checkedInAt)).length;
-    return { total, hadir, tidakHadir, checkedIn };
+    const opened = guests.filter((g) => Boolean(g.firstOpenedAt)).length;
+    return { total, hadir, tidakHadir, checkedIn, opened };
   }, [guests]);
 
   const filteredGuests = useMemo(() => {
     const q = search.trim();
     return guests.filter((g) => {
       if (filter === "CHECKED_IN" && !g.checkedInAt) return false;
+      if (filter === "OPENED" && !g.firstOpenedAt) return false;
+      if (filter === "NOT_OPENED" && g.firstOpenedAt) return false;
       if (
         filter !== "ALL" &&
         filter !== "CHECKED_IN" &&
+        filter !== "OPENED" &&
+        filter !== "NOT_OPENED" &&
         g.attendance !== filter
       ) {
         return false;
@@ -596,6 +605,8 @@ export default function AdminClient({
                   className="rounded-xl border border-[#c69a2f]/30 bg-black/50 px-3 py-2 text-xs text-white outline-none focus:border-[#edd58c]"
                 >
                   <option value="ALL">Semua Status</option>
+                  <option value="OPENED">Sudah Dibuka ({stats.opened})</option>
+                  <option value="NOT_OPENED">Belum Dibuka ({stats.total - stats.opened})</option>
                   <option value="HADIR">Akan Hadir</option>
                   <option value="TIDAK_HADIR">Tidak Hadir</option>
                   <option value="MENUNGGU">Belum Konfirmasi</option>
@@ -690,6 +701,18 @@ export default function AdminClient({
                             <p className="font-semibold text-white">{g.name}</p>
                             <p className="text-[11px] text-white/55">
                               {g.department ?? "Umum"}
+                              {g.accommodation ? ` • ${g.accommodation}` : ""}
+                            </p>
+                            <p className="mt-1 text-[10px]">
+                              {g.firstOpenedAt ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-300">
+                                  ✓ Dibuka {formatTimeId(g.firstOpenedAt)} ({g.openCount}x)
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center rounded bg-white/5 px-1.5 py-0.5 text-white/45">
+                                  Belum dibuka
+                                </span>
+                              )}
                             </p>
                           </td>
                           <td className="px-4 py-3">
