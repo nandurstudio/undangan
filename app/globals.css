@@ -153,6 +153,46 @@ select,
   animation: hero-pulse 3.5s ease-in-out infinite;
 }
 
+@keyframes nandur-teeter {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  15% {
+    transform: rotate(-3.5deg) scale(1.04);
+  }
+  30% {
+    transform: rotate(3.5deg) scale(1.04);
+  }
+  45% {
+    transform: rotate(-2.2deg) scale(1.02);
+  }
+  60% {
+    transform: rotate(2.2deg) scale(1.02);
+  }
+  75% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes arrow-nudge {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(4px, 3px) rotate(0deg);
+  }
+}
+
+.animate-nandur-teeter {
+  display: inline-block;
+  transform-origin: center;
+  animation: nandur-teeter 2.6s ease-in-out infinite;
+}
+
+.animate-arrow-nudge {
+  animation: arrow-nudge 1.4s ease-in-out infinite;
+}
+
 .arrows-chevron {
   width: 50px;
   height: 60px;

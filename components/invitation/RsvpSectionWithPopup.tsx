@@ -104,12 +104,12 @@ export default function RsvpSectionWithPopup({
           Tidak bisa ditutup dengan klik di luar area popup; gunakan tombol X di pojok kanan atas. */}
       {popupOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pt-5 pb-5 sm:pt-10 sm:pb-10 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="rsvp-popup-title"
         >
-          <div className="relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#c69a2f]/60 bg-[#fdf8ed] text-[#1a1405] shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+          <div className="relative flex max-h-[calc(100dvh-2.5rem)] sm:max-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#c69a2f]/60 bg-[#fdf8ed] text-[#1a1405] shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
             {/* Sticky Header dengan tombol X di pojok kanan atas */}
             <div className="flex shrink-0 items-center justify-between border-b border-[#c69a2f]/25 bg-gradient-to-r from-[#f8eed6] to-[#fdf8ed] px-5 py-3.5">
               <div>

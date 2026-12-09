@@ -935,13 +935,33 @@ export default async function InvitationPage({
             &copy; {new Date().getFullYear()} Nandur Studio. All rights
             reserved.
           </p>
-          <p className="mt-1 text-xs text-[#a89368] font-serif">
-            Web Invitation by{" "}
+          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xs text-[#a89368] font-serif">
+            <span>Web Invitation by</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 42 24"
+              fill="none"
+              className="h-5 w-8 shrink-0 text-[#edd58c] animate-arrow-nudge drop-shadow-[0_2px_6px_rgba(237,213,140,0.45)]"
+            >
+              <path
+                d="M3 5C10 2 18 14 27 13C31 12.5 34.5 11.5 38 11"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+              />
+              <path
+                d="M32.5 7.2L39 11L33.2 15.6"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             <a
               href="https://nandurstudio.com/invites/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer"
+              className="animate-nandur-teeter font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer drop-shadow-[0_2px_10px_rgba(237,213,140,0.35)]"
             >
               Nandur Studio Event
             </a>

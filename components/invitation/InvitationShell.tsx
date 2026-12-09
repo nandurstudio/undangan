@@ -97,6 +97,7 @@ export default function InvitationShell({
   const isPaperFading = tearPhase === "fadePaper";
   const [playing, setPlaying] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(false);
   const [showTrackInfo, setShowTrackInfo] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tearAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -199,6 +200,7 @@ export default function InvitationShell({
       const y = window.scrollY;
       const atBottom =
         window.innerHeight + y >= document.documentElement.scrollHeight - 140;
+      setIsAtBottom(atBottom);
       setShowScrollTop(y > 320 && !atBottom);
     };
     onScroll();
@@ -879,7 +881,14 @@ export default function InvitationShell({
             </svg>
           </button>
 
-          <div className="fixed bottom-5 right-5 z-40 flex items-center select-none">
+          <div
+            aria-hidden={isAtBottom}
+            className={`fixed bottom-5 right-5 z-40 flex items-center select-none transition-all duration-300 ease-out ${
+              isAtBottom
+                ? "pointer-events-none opacity-0 translate-y-3 scale-90"
+                : "opacity-100 translate-y-0 scale-100"
+            }`}
+          >
             {/* Slide-out Track Info Banner dari balik Cover Disc */}
             <div
               aria-hidden={!showTrackInfo}
