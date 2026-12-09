@@ -99,7 +99,7 @@ export default async function AdminPage() {
               eventDate: event.eventDate.toISOString(),
               venue: event.venue ?? "",
               address: event.address ?? "",
-              scannerPin: event.scannerPin,
+              scannerPin: session.role === "GROUP_ADMIN" ? "" : event.scannerPin,
               enabledQrCategories: event.enabledQrCategories,
               quote: event.quote ?? "",
             }

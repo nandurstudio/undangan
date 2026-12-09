@@ -40,7 +40,13 @@ export async function GET() {
     );
   }
 
-  return NextResponse.json({ ok: true, event });
+  return NextResponse.json({
+    ok: true,
+    event: {
+      ...event,
+      scannerPin: session.role === "GROUP_ADMIN" ? "" : event.scannerPin,
+    },
+  });
 }
 
 export async function PATCH(request: Request) {

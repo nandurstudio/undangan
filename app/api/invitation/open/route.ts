@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, getClientIp } from "@/lib/security";
 
 const openSchema = z.object({
   token: z.string().trim().min(1).max(64),
@@ -17,6 +18,12 @@ export async function POST(request: Request) {
     const { token } = parsed.data;
     if (token === "demo") {
       return NextResponse.json({ ok: true, skipped: true });
+    }
+
+    const clientIp = getClientIp(request);
+    const rate = consumeRateLimit("invite-open", `${clientIp}:${token}`, 10, 60 * 1000);
+    if (rate.limited) {
+      return NextResponse.json({ ok: true, throttled: true });
     }
 
     const guest = await prisma.guest.findUnique({

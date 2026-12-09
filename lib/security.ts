@@ -105,3 +105,18 @@ export function recordFailedAttempt(
 export function resetRateLimit(bucket: string, key: string): void {
   getStore().delete(`${bucket}:${key}`);
 }
+
+/**
+ * Rate limit berbasis kuota permintaan langsung (untuk endpoint publik seperti RSVP/tracking).
+ */
+export function consumeRateLimit(
+  bucket: string,
+  key: string,
+  maxAttempts: number,
+  windowMs: number,
+): { limited: boolean; retryAfterSec: number } {
+  const check = isRateLimited(bucket, key, maxAttempts);
+  if (check.limited) return check;
+  recordFailedAttempt(bucket, key, windowMs);
+  return { limited: false, retryAfterSec: 0 };
+}

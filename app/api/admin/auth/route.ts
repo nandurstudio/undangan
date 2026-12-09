@@ -74,6 +74,7 @@ export async function POST(request: Request) {
           role: access.role,
           label: access.name,
           departments: access.departments,
+          accessId: access.id,
         };
       }
     }

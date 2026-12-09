@@ -77,7 +77,7 @@ export async function POST(request: Request) {
 
     const expectedPin = activeEvent.scannerPin || "1234";
     if (!timingSafeEqualStrings(pin, expectedPin)) {
-      recordFailedAttempt("scan-auth", clientIp);
+      recordFailedAttempt("scan-auth", clientIp, 30 * 60 * 1000);
       return NextResponse.json(
         { ok: false, error: "PIN salah. Silakan coba lagi." },
         { status: 401 },

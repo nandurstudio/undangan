@@ -3,10 +3,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, getClientIp } from "@/lib/security";
 
 const rsvpSchema = z.object({
   token: z.string().min(1).max(64),
-  attendance: z.enum(["MENUNGGU", "HADIR", "TIDAK_HADIR", "DIWAKILKAN"]),
+  attendance: z.enum(["HADIR", "TIDAK_HADIR", "DIWAKILKAN"]),
   guestCount: z.coerce.number().int().min(0).max(20).default(1),
   wish: z.string().trim().min(1, "Komentar wajib diisi.").max(1000),
   delegateNik: z.string().trim().max(10).optional().default(""),
@@ -16,6 +17,21 @@ const rsvpSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const rate = consumeRateLimit("rsvp-submit", clientIp, 15, 5 * 60 * 1000);
+    if (rate.limited) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Terlalu banyak permintaan. Coba lagi dalam ${rate.retryAfterSec} detik.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSec) },
+        },
+      );
+    }
+
     const parsed = rsvpSchema.safeParse(await request.json());
 
     if (!parsed.success) {

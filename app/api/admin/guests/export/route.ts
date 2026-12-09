@@ -6,8 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { ROLE_META, TAG_META } from "@/components/admin/types";
 
 function escapeCsvCell(value: unknown): string {
-  const s = String(value ?? "");
-  return `"${s.replace(/"/g, '""')}"`;
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 function formatDateId(iso: string | null): string {

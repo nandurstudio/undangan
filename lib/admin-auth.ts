@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
+import { prisma } from "@/lib/prisma";
 import { getAuthSecretKey } from "@/lib/security";
 
 export const ADMIN_COOKIE = "undangan_admin_session";
@@ -11,6 +12,7 @@ export type AdminSession = {
   role: AdminSessionRole;
   label: string;
   departments: string[];
+  accessId?: string;
 };
 
 function getSecretKey() {
@@ -47,6 +49,9 @@ export async function verifyAdminSession(
       role,
       label: typeof payload.label === "string" ? payload.label : "Admin",
       departments,
+      ...(typeof payload.accessId === "string" && payload.accessId.trim()
+        ? { accessId: payload.accessId.trim() }
+        : {}),
     };
   } catch {
     return null;
@@ -56,7 +61,27 @@ export async function verifyAdminSession(
 export async function getAdminSessionFromCookies(): Promise<AdminSession | null> {
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE)?.value;
-  return verifyAdminSession(token);
+  const session = await verifyAdminSession(token);
+  if (!session) return null;
+
+  // Verifikasi ulang ke DB jika login berasal dari akun AdminAccess agar pencabutan akses berlaku seketika
+  if (session.accessId) {
+    const access = await prisma.adminAccess.findUnique({
+      where: { id: session.accessId },
+      select: { isActive: true, role: true, name: true, departments: true },
+    });
+    if (!access || !access.isActive) {
+      return null;
+    }
+    return {
+      role: access.role,
+      label: access.name,
+      departments: access.departments,
+      accessId: session.accessId,
+    };
+  }
+
+  return session;
 }
 
 export function canAccessDepartment(
