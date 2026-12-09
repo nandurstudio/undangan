@@ -12,6 +12,7 @@ export type QrPassItem = {
   category: CheckInCategoryType;
   qrSrc: string;
   claimedAt: string | null;
+  claimedBy?: string | null;
 };
 
 function formatClaimTime(iso: string) {
@@ -151,10 +152,19 @@ export default function QrPassesPanel({
                       </span>
                     </div>
 
-                    <span className="text-[10px] font-medium text-white/55">
-                      {isClaimed && pass.claimedAt
-                        ? `Diproses ${formatClaimTime(pass.claimedAt)}`
-                        : "1x Penukaran • Ketuk QR untuk Zoom"}
+                    <span className="text-[10px] font-medium text-white/55 text-right">
+                      {isClaimed && pass.claimedAt ? (
+                        <>
+                          Diproses {formatClaimTime(pass.claimedAt)}
+                          {pass.claimedBy ? (
+                            <span className="block text-[10px] font-semibold text-emerald-300/90">
+                              Oleh: {pass.claimedBy}
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        "1x Penukaran • Ketuk QR untuk Zoom"
+                      )}
                     </span>
                   </div>
                 </div>

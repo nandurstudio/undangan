@@ -127,6 +127,8 @@ export default function ScannerClient({
 
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [cameras, setCameras] = useState<{ id: string; label: string }[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState("");
   const [processingScan, setProcessingScan] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
 
@@ -276,41 +278,68 @@ export default function ScannerClient({
     setCameraActive(false);
   }, []);
 
-  const startCamera = useCallback(async () => {
-    setCameraError("");
-    try {
-      const { Html5Qrcode } = await import("html5-qrcode");
-      await stopCamera();
+  const startCamera = useCallback(
+    async (explicitCameraId?: string) => {
+      setCameraError("");
+      try {
+        const { Html5Qrcode } = await import("html5-qrcode");
+        await stopCamera();
 
-      const qr = new Html5Qrcode("qr-reader-region");
-      scannerRef.current = qr;
+        const qr = new Html5Qrcode("qr-reader-region");
+        scannerRef.current = qr;
 
-      await qr.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
-        (decodedText) => {
-          const now = Date.now();
-          if (
-            decodedText === lastScannedRef.current.value &&
-            now - lastScannedRef.current.at < 3000
-          ) {
-            return;
+        const targetId = explicitCameraId || selectedCameraId;
+        const cameraConfig: string | MediaTrackConstraints = targetId
+          ? targetId
+          : { facingMode: "environment" };
+
+        await qr.start(
+          cameraConfig,
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          (decodedText) => {
+            const now = Date.now();
+            if (
+              decodedText === lastScannedRef.current.value &&
+              now - lastScannedRef.current.at < 3000
+            ) {
+              return;
+            }
+            lastScannedRef.current = { value: decodedText, at: now };
+            void processScanAction(decodedText);
+          },
+          () => {
+            // Ignore per-frame decode misses
+          },
+        );
+        setCameraActive(true);
+
+        try {
+          const devices = await Html5Qrcode.getCameras();
+          if (Array.isArray(devices) && devices.length > 0) {
+            const mapped = devices.map((cam, idx) => ({
+              id: cam.id,
+              label: cam.label?.trim() || `Kamera ${idx + 1}`,
+            }));
+            setCameras(mapped);
+            if (!targetId) {
+              const back = mapped.find((c) =>
+                /back|rear|environment|belakang/i.test(c.label),
+              );
+              setSelectedCameraId(back?.id ?? mapped[0].id);
+            }
           }
-          lastScannedRef.current = { value: decodedText, at: now };
-          void processScanAction(decodedText);
-        },
-        () => {
-          // Ignore per-frame decode misses
-        },
-      );
-      setCameraActive(true);
-    } catch {
-      setCameraError(
-        "Tidak dapat mengakses kamera. Pastikan izin kamera aktif atau gunakan pencarian manual di bawah.",
-      );
-      setCameraActive(false);
-    }
-  }, [processScanAction, stopCamera]);
+        } catch {
+          // Abaikan jika browser tidak mengizinkan enumerasi kamera tambahan
+        }
+      } catch {
+        setCameraError(
+          "Tidak dapat mengakses kamera. Pastikan izin kamera aktif atau gunakan pencarian manual di bawah.",
+        );
+        setCameraActive(false);
+      }
+    },
+    [processScanAction, selectedCameraId, stopCamera],
+  );
 
   useEffect(() => {
     return () => {
@@ -603,7 +632,11 @@ export default function ScannerClient({
             </div>
             <button
               type="button"
-              onClick={cameraActive ? stopCamera : startCamera}
+              onClick={() =>
+                cameraActive
+                  ? void stopCamera()
+                  : void startCamera(selectedCameraId || undefined)
+              }
               className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
                 cameraActive
                   ? "border border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
@@ -613,6 +646,35 @@ export default function ScannerClient({
               {cameraActive ? "Matikan Kamera" : "Aktifkan Kamera"}
             </button>
           </div>
+
+          {cameras.length > 0 && (
+            <div className="mb-3 flex items-center gap-2">
+              <label
+                htmlFor="scanner-camera-select"
+                className="shrink-0 text-[11px] font-semibold text-white/70"
+              >
+                Kamera:
+              </label>
+              <select
+                id="scanner-camera-select"
+                value={selectedCameraId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSelectedCameraId(nextId);
+                  if (cameraActive) {
+                    void startCamera(nextId);
+                  }
+                }}
+                className="min-w-0 flex-1 rounded-xl border border-[#c69a2f]/35 bg-[#0d0f12] px-3 py-1.5 text-xs text-white focus:border-[#edd58c] focus:outline-none"
+              >
+                {cameras.map((cam) => (
+                  <option key={cam.id} value={cam.id}>
+                    {cam.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-[#c69a2f]/25 bg-black/60 min-h-[220px]">
             {/* Node kosong khusus dikelola html5-qrcode agar tidak bentrok dengan React DOM */}

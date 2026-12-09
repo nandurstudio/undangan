@@ -286,6 +286,7 @@ export default async function InvitationPage({
       category: cat,
       qrSrc: extraQrUrls[idx],
       claimedAt: claimed ? claimed.checkedInAt.toISOString() : null,
+      claimedBy: claimed?.checkedInBy ?? null,
     };
   });
 
@@ -549,6 +550,7 @@ export default async function InvitationPage({
                   </svg>
                   <span className="font-sans font-semibold text-emerald-700 text-[clamp(11px,3cqw,13px)]">
                     Sudah check-in ({shortDate(absensiCheckIn.checkedInAt)})
+                    {absensiCheckIn.checkedInBy ? ` • ${absensiCheckIn.checkedInBy}` : ""}
                   </span>
                 </div>
               )}
