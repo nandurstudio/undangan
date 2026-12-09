@@ -51,7 +51,7 @@ export default function Countdown({ targetIso }: { targetIso: string }) {
     };
   }, [target]);
 
-  const isNearEvent = Boolean(remaining && !remaining.done && remaining.days <= 7);
+  const isNearEvent = Boolean(remaining && !remaining.done && remaining.days <= 1);
 
   return (
     <div className="grid grid-cols-4 gap-2 sm:gap-3">

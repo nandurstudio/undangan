@@ -1,6 +1,20 @@
 "use client";
 
-import { Save, UserPlus, X } from "lucide-react";
+import {
+  Briefcase,
+  Building2,
+  Bus,
+  IdCard,
+  Mail,
+  Phone,
+  Save,
+  ShieldCheck,
+  Tag,
+  Ticket,
+  User,
+  UserPlus,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { GuestFormValues, GuestRole, GuestTag } from "@/components/admin/types";
@@ -95,8 +109,9 @@ export default function GuestFormModal({
           <div className="flex-1 overflow-y-auto px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Nama Lengkap <span className="text-rose-400">*</span>
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <User className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Nama Lengkap <span className="text-rose-400">*</span></span>
               </label>
               <input
                 required
@@ -108,8 +123,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                NIK Karyawan
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <IdCard className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>NIK Karyawan</span>
               </label>
               <input
                 value={form.nik}
@@ -120,8 +136,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Department
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Building2 className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Department</span>
               </label>
               <input
                 value={form.department}
@@ -132,8 +149,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Email Kantor
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Briefcase className="h-3.5 w-3.5 text-sky-300/80" />
+                <span>Email Kantor</span>
               </label>
               <input
                 type="email"
@@ -145,8 +163,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Email Pribadi
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Mail className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Email Pribadi</span>
               </label>
               <input
                 type="email"
@@ -158,8 +177,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                No. WhatsApp
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Phone className="h-3.5 w-3.5 text-emerald-300/80" />
+                <span>No. WhatsApp</span>
               </label>
               <input
                 value={form.phone}
@@ -170,11 +190,13 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Tag
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Tag className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Tag</span>
               </label>
               <DarkSelect
                 ariaLabel="Tag Peserta"
+                direction="up"
                 value={form.tag}
                 onChange={(v) => setForm({ ...form, tag: v as GuestTag })}
                 options={[
@@ -185,11 +207,13 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Role
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Role</span>
               </label>
               <DarkSelect
                 ariaLabel="Role Peserta"
+                direction="up"
                 value={form.role}
                 onChange={(v) => setForm({ ...form, role: v as GuestRole })}
                 options={[
@@ -201,8 +225,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Bis / Akomodasi
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Bus className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Bis / Akomodasi</span>
               </label>
               <input
                 value={form.accommodation}
@@ -213,8 +238,9 @@ export default function GuestFormModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-white/70">
-                Kuota Undangan
+              <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+                <Ticket className="h-3.5 w-3.5 text-amber-300/80" />
+                <span>Kuota Undangan</span>
               </label>
               <input
                 type="number"

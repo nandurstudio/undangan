@@ -563,18 +563,6 @@ export default function AdminClient({
     );
   }
 
-  function copyEmailInvitation(guest: AdminGuest) {
-    const emailTarget = guest.emailKantor || guest.emailPribadi;
-    const inviteUrl = `${window.location.origin}/u/${guest.token}?src=email`;
-    const text = emailTarget
-      ? `Kepada: ${emailTarget}\nSubjek: You're Invited: KNGREAT 2026 — ${guest.name}\nLink: ${inviteUrl}`
-      : `Link Undangan ${guest.name}: ${inviteUrl}`;
-    navigator.clipboard.writeText(text).then(
-      () => notify(`Info email undangan untuk ${guest.name} disalin.`),
-      () => notify("Gagal menyalin info email.", "err"),
-    );
-  }
-
   function openExportModal() {
     const defaultName = `peserta-kngreat-${new Date().toISOString().slice(0, 10)}`;
     setExportFilename(defaultName);
@@ -1247,17 +1235,6 @@ export default function AdminClient({
                                     <Users className="h-3.5 w-3.5" />
                                     <span>Copy Teams</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      copyEmailInvitation(g);
-                                      setActionMenuGuestId(null);
-                                    }}
-                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-amber-200 hover:bg-white/10"
-                                  >
-                                    <Mail className="h-3.5 w-3.5" />
-                                    <span>Copy Email</span>
-                                  </button>
                                 </div>
                               )}
                             </div>
@@ -1659,17 +1636,6 @@ export default function AdminClient({
                                       >
                                         <Users className="h-3.5 w-3.5" />
                                         <span>Copy Teams</span>
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          copyEmailInvitation(g);
-                                          setActionMenuGuestId(null);
-                                        }}
-                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] text-amber-200 hover:bg-white/10 cursor-pointer"
-                                      >
-                                        <Mail className="h-3.5 w-3.5" />
-                                        <span>Copy Email</span>
                                       </button>
                                     </div>
                                   )}

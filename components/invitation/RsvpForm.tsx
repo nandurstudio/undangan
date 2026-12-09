@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Attendance = "MENUNGGU" | "HADIR" | "TIDAK_HADIR" | "DIWAKILKAN";
 
@@ -122,14 +123,39 @@ export default function RsvpForm({
     setHasCommented(Boolean(initial?.wish && initial.wish.trim().length > 0));
   }
 
-  // Custom Dropdown Open State
+  // Custom Dropdown Open State (Portal-based floating menu agar aman di iOS Safari & tidak mendorong layout)
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [menuRect, setMenuRect] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  const syncMenuRect = useCallback(() => {
+    const el = dropdownRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setMenuRect({ top: rect.bottom + 6, left: rect.left, width: rect.width });
+  }, []);
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    syncMenuRect();
+    window.addEventListener("scroll", syncMenuRect, { passive: true, capture: true });
+    window.addEventListener("resize", syncMenuRect);
+    return () => {
+      window.removeEventListener("scroll", syncMenuRect, { capture: true });
+      window.removeEventListener("resize", syncMenuRect);
+    };
+  }, [isDropdownOpen, syncMenuRect]);
 
   // Close dropdown on outside click / tap
   useEffect(() => {
     function handlePointerOutside(event: PointerEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setIsDropdownOpen(false);
       }
     }
@@ -293,65 +319,76 @@ export default function RsvpForm({
               </div>
             </button>
 
-            {/* Custom Dropdown Menu (inline flow agar tidak terpotong overflow/stacking context di iOS Safari) */}
-            {isDropdownOpen && (
-              <div
-                role="listbox"
-                className="relative z-20 mt-1.5 overflow-hidden rounded-2xl border border-[#c69a2f]/40 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.14)]"
-              >
-                <div className="p-1.5 space-y-1">
-                  {visibleOptions.map((opt) => {
-                    const isSelected = attendance === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        onClick={() => {
-                          setAttendance(opt.value);
-                          setIsDropdownOpen(false);
-                          if (clientErrors.attendance) {
-                            setClientErrors((prev) => ({ ...prev, attendance: "" }));
-                          }
-                        }}
-                        className={`w-full text-left flex items-center justify-between rounded-xl px-3.5 py-2.5 transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-gradient-to-r from-[#faf6ed] to-[#f4ebd0] border border-[#c69a2f]/40"
-                            : "hover:bg-[#fbf9f4]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                              isSelected
-                                ? "bg-white shadow-xs border border-[#c69a2f]/30"
-                                : "bg-gray-100"
-                            }`}
-                          >
-                            {opt.icon()}
-                          </span>
-                          <div>
-                            <p className="text-sm font-bold text-gray-900 leading-tight">
-                              {opt.label}
-                            </p>
-                            <p className="text-[11px] text-gray-500 font-serif italic">
-                              {opt.desc}
-                            </p>
+            {/* Custom Floating Dropdown Menu via Portal (mengambang di atas layout & aman di iOS Safari) */}
+            {isDropdownOpen &&
+              menuRect &&
+              typeof document !== "undefined" &&
+              createPortal(
+                <div
+                  ref={menuRef}
+                  role="listbox"
+                  style={{
+                    position: "fixed",
+                    top: `${menuRect.top}px`,
+                    left: `${menuRect.left}px`,
+                    width: `${menuRect.width}px`,
+                  }}
+                  className="z-[9999] overflow-hidden rounded-2xl border border-[#c69a2f]/45 bg-white shadow-[0_18px_40px_rgba(0,0,0,0.22)]"
+                >
+                  <div className="p-1.5 space-y-1">
+                    {visibleOptions.map((opt) => {
+                      const isSelected = attendance === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setAttendance(opt.value);
+                            setIsDropdownOpen(false);
+                            if (clientErrors.attendance) {
+                              setClientErrors((prev) => ({ ...prev, attendance: "" }));
+                            }
+                          }}
+                          className={`w-full text-left flex items-center justify-between rounded-xl px-3.5 py-2.5 transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-gradient-to-r from-[#faf6ed] to-[#f4ebd0] border border-[#c69a2f]/40"
+                              : "hover:bg-[#fbf9f4]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <span
+                              className={`flex h-7 w-7 items-center justify-center rounded-lg ${
+                                isSelected
+                                  ? "bg-white shadow-xs border border-[#c69a2f]/30"
+                                  : "bg-gray-100"
+                              }`}
+                            >
+                              {opt.icon()}
+                            </span>
+                            <div>
+                              <p className="text-sm font-bold text-gray-900 leading-tight">
+                                {opt.label}
+                              </p>
+                              <p className="text-[11px] text-gray-500 font-serif italic">
+                                {opt.desc}
+                              </p>
+                            </div>
                           </div>
-                        </div>
 
-                        {isSelected && (
-                          <svg className="h-4 w-4 shrink-0 text-[#c69a2f]" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                          </svg>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                          {isSelected && (
+                            <svg className="h-4 w-4 shrink-0 text-[#c69a2f]" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>,
+                document.body,
+              )}
           </div>
 
           {clientErrors.attendance && (

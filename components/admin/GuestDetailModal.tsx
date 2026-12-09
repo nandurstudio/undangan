@@ -216,55 +216,55 @@ export default function GuestDetailModal({
           </div>
 
           {/* Link, Status Kirim & Tracking Buka */}
-          <div className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 sm:grid-cols-3">
+          <div className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 sm:grid-cols-[1.35fr_1fr_1fr]">
             <div>
               <p className="text-[10px] uppercase tracking-wider text-white/45">Bagikan Undangan</p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => onCopyLink(guest)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] hover:bg-white/10"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium hover:bg-white/10 cursor-pointer"
                 >
-                  <Copy className="h-3 w-3" />
-                  Copy Link
+                  <Copy className="h-3 w-3 shrink-0" />
+                  <span>Copy Link</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onCopyWaText(guest)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] text-emerald-200 hover:bg-emerald-500/25"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
                 >
-                  <MessageSquareText className="h-3 w-3" />
-                  Copy WA
+                  <MessageSquareText className="h-3 w-3 shrink-0" />
+                  <span>Copy WA</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onCopyTeamsText(guest)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-1 text-[11px] text-indigo-200 hover:bg-indigo-500/25"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-1.5 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
                 >
-                  <Copy className="h-3 w-3" />
-                  Copy Teams
+                  <Copy className="h-3 w-3 shrink-0" />
+                  <span>Copy Teams</span>
                 </button>
+                <a
+                  href={`/u/${guest.token}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium hover:bg-white/10"
+                  title={`/u/${guest.token}`}
+                >
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  <span>Buka</span>
+                </a>
                 {waHref && (
                   <a
                     href={waHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                    className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30"
                   >
-                    <Send className="h-3 w-3" />
-                    Kirim WA
+                    <Send className="h-3 w-3 shrink-0" />
+                    <span>Kirim Langsung via WhatsApp</span>
                   </a>
                 )}
-                <a
-                  href={`/u/${guest.token}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] hover:bg-white/10"
-                  title={`/u/${guest.token}`}
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Buka
-                </a>
               </div>
             </div>
 

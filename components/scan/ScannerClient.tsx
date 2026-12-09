@@ -7,8 +7,13 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  KeyRound,
   Lock,
+  QrCode,
+  ScanLine,
   Shield,
+  ShieldCheck,
+  User,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -420,10 +425,12 @@ export default function ScannerClient({
         <div className="w-full max-w-sm rounded-3xl border border-[#c69a2f]/40 bg-[#14171d]/95 p-6 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
           <div className="text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]">
+              <ShieldCheck className="h-3.5 w-3.5" />
               Portal Petugas
             </span>
-            <h1 className="mt-3 font-cinzel text-2xl font-bold uppercase tracking-[0.12em] text-[#edd58c]">
-              Scanner Check-in
+            <h1 className="mt-3 flex items-center justify-center gap-2 font-cinzel text-2xl font-bold uppercase tracking-[0.12em] text-[#edd58c]">
+              <QrCode className="h-6 w-6 shrink-0 text-[#edd58c]" />
+              <span>Scanner Check-in</span>
             </h1>
             {initialToken && (
               <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
@@ -435,8 +442,9 @@ export default function ScannerClient({
 
           <form onSubmit={handleUnlock} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#edd58c]/90">
-                Nama Petugas / Meja
+              <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#edd58c]/90">
+                <User className="h-3.5 w-3.5 text-[#edd58c]" />
+                <span>Nama Petugas / Meja</span>
               </label>
               <input
                 type="text"
@@ -449,8 +457,9 @@ export default function ScannerClient({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#edd58c]/90">
-                PIN Scanner (4 Digit)
+              <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#edd58c]/90">
+                <KeyRound className="h-3.5 w-3.5 text-[#edd58c]" />
+                <span>PIN Scanner (4 Digit)</span>
               </label>
               <input
                 type="password"
@@ -476,9 +485,10 @@ export default function ScannerClient({
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-xl bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-3 text-xs font-extrabold uppercase tracking-widest text-black shadow-lg transition hover:brightness-110 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-3 text-xs font-extrabold uppercase tracking-widest text-black shadow-lg transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
             >
-              {authLoading ? "Memverifikasi..." : "Buka Scanner"}
+              <ScanLine className="h-4 w-4" />
+              <span>{authLoading ? "Memverifikasi..." : "Buka Scanner"}</span>
             </button>
           </form>
         </div>

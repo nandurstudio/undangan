@@ -25,11 +25,17 @@ function formatClaimTime(iso: string) {
   }).format(new Date(iso));
 }
 
-function CategoryIcon({ category }: { category: CheckInCategoryType }) {
+function CategoryIcon({
+  category,
+  className = "h-5 w-5 text-[#edd58c]",
+}: {
+  category: CheckInCategoryType;
+  className?: string;
+}) {
   if (category === "MAKAN") {
     // Dining / Fork & Knife icon
     return (
-      <svg className="h-5 w-5 text-[#edd58c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -42,7 +48,7 @@ function CategoryIcon({ category }: { category: CheckInCategoryType }) {
   if (category === "GIMMICK") {
     // Gift / Souvenir icon
     return (
-      <svg className="h-5 w-5 text-[#edd58c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -54,7 +60,7 @@ function CategoryIcon({ category }: { category: CheckInCategoryType }) {
   }
   // H+7 / Voucher Gimmick (Setelah Acara) — Sparkle Star / Gift Pass icon
   return (
-    <svg className="h-5 w-5 text-[#edd58c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -73,6 +79,7 @@ export default function QrPassesPanel({
   passes: QrPassItem[];
 }) {
   const [activePass, setActivePass] = useState<QrPassItem | null>(null);
+  const [activeIconCategory, setActiveIconCategory] = useState<CheckInCategoryType | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
   const [modalStyle, setModalStyle] = useState<React.CSSProperties>({});
   const [backdropOpacity, setBackdropOpacity] = useState(0);
@@ -156,13 +163,16 @@ export default function QrPassesPanel({
   }, [isAnimating]);
 
   useEffect(() => {
-    if (!activePass) return;
+    if (!activePass && !activeIconCategory) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePassLightbox();
+      if (e.key === "Escape") {
+        if (activeIconCategory) setActiveIconCategory(null);
+        else closePassLightbox();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activePass, closePassLightbox]);
+  }, [activePass, activeIconCategory, closePassLightbox]);
 
   if (passes.length === 0) return null;
 
@@ -202,9 +212,15 @@ export default function QrPassesPanel({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c69a2f]/50 bg-[#c69a2f]/15 shadow-inner">
+                        <button
+                          type="button"
+                          onClick={() => setActiveIconCategory(pass.category)}
+                          aria-label={`Perbesar ikon ${meta.label}`}
+                          title="Ketuk untuk memperbesar ikon"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c69a2f]/50 bg-[#c69a2f]/15 shadow-inner transition hover:scale-110 hover:border-[#edd58c] hover:bg-[#c69a2f]/25 active:scale-95 cursor-pointer"
+                        >
                           <CategoryIcon category={pass.category} />
-                        </span>
+                        </button>
                         <div>
                           <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]/90">
                             {meta.isVoucher ? "Official E-Voucher" : "VIP Access Pass"}
@@ -349,6 +365,44 @@ export default function QrPassesPanel({
                 type="button"
                 onClick={closePassLightbox}
                 className="mt-6 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2.5 text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* Modal Lightbox Perbesar Ikon Voucher */}
+      {activeIconCategory &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setActiveIconCategory(null)}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex w-full max-w-xs flex-col items-center rounded-3xl border-2 border-[#c69a2f]/80 bg-[#14161a] p-7 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
+            >
+              <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-[#c69a2f]/55 bg-[#c69a2f]/15 shadow-[0_0_40px_rgba(237,213,140,0.2)]">
+                <CategoryIcon category={activeIconCategory} className="h-16 w-16 text-[#edd58c]" />
+              </div>
+              <span className="mt-4 inline-block rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]">
+                {CATEGORY_META[activeIconCategory].isVoucher ? "Official E-Voucher" : "VIP Access Pass"}
+              </span>
+              <h3 className="mt-2 font-cinzel text-lg font-bold text-white">
+                {CATEGORY_META[activeIconCategory].label}
+              </h3>
+              <p className="mt-1 text-xs text-white/65 font-serif italic">
+                {CATEGORY_META[activeIconCategory].voucherTitle}
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveIconCategory(null)}
+                className="mt-5 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2 text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer"
               >
                 Tutup
               </button>
