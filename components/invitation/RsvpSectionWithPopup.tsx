@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import OrnamentCard from "@/components/invitation/OrnamentCard";
 import RsvpForm from "@/components/invitation/RsvpForm";
@@ -30,22 +30,37 @@ export default function RsvpSectionWithPopup({
   guestDepartment?: string;
 }) {
   const sectionRef = useRef<HTMLDivElement | null>(null);
+  const modalRef = useRef<HTMLDivElement | null>(null);
   const [popupOpen, setPopupOpen] = useState(false);
-  const [popupTop, setPopupTop] = useState<number>(40);
+  const [popupRect, setPopupRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [submitted, setSubmitted] = useState(
     Boolean(initial && initial.attendance !== "MENUNGGU"),
   );
 
-  function syncPopupTop() {
+  const syncPopupRect = useCallback(() => {
     const el = sectionRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    // Sejajarkan posisi Y popup dengan kartu RSVP di belakangnya, tetap aman di viewport
-    const maxTop = Math.max(16, window.innerHeight - 340);
-    const clampedTop = Math.max(16, Math.min(Math.round(rect.top), maxTop));
-    setPopupTop(clampedTop);
-  }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pad = 12;
+
+    const width = Math.max(260, Math.min(Math.round(rect.width), vw - pad * 2));
+    const left = Math.max(pad, Math.min(Math.round(rect.left), vw - width - pad));
+
+    const modalH = modalRef.current?.offsetHeight ?? 360;
+    const maxTop = Math.max(pad, vh - modalH - pad);
+    const top = Math.max(pad, Math.min(Math.round(rect.top), maxTop));
+    const maxHeight = Math.max(220, vh - top - pad);
+
+    setPopupRect({ top, left, width, maxHeight });
+  }, []);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -55,7 +70,7 @@ export default function RsvpSectionWithPopup({
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting && !dismissed && !submitted) {
-            syncPopupTop();
+            syncPopupRect();
             setPopupOpen(true);
             observer.disconnect();
             break;
@@ -67,14 +82,27 @@ export default function RsvpSectionWithPopup({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [dismissed, submitted]);
+  }, [dismissed, submitted, syncPopupRect]);
 
   useEffect(() => {
     if (!popupOpen) return;
-    const handleResize = () => syncPopupTop();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [popupOpen]);
+    const rafId = window.requestAnimationFrame(syncPopupRect);
+    const onSync = () => syncPopupRect();
+
+    window.addEventListener("scroll", onSync, { passive: true });
+    window.addEventListener("resize", onSync);
+
+    const ro = new ResizeObserver(onSync);
+    if (sectionRef.current) ro.observe(sectionRef.current);
+    if (modalRef.current) ro.observe(modalRef.current);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onSync);
+      window.removeEventListener("resize", onSync);
+      ro.disconnect();
+    };
+  }, [popupOpen, syncPopupRect]);
 
   function handleClosePopup() {
     setPopupOpen(false);
@@ -109,15 +137,31 @@ export default function RsvpSectionWithPopup({
           Tidak bisa ditutup dengan klik di luar area popup; gunakan tombol X di pojok kanan atas. */}
       {popupOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 px-4 pb-5 backdrop-blur-sm"
-          style={{ paddingTop: `${popupTop}px` }}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="rsvp-popup-title"
         >
           <div
-            className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#c69a2f]/60 bg-[#fdf8ed] text-[#1a1405] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
-            style={{ maxHeight: `calc(100dvh - ${popupTop + 20}px)` }}
+            ref={modalRef}
+            className="fixed flex flex-col overflow-hidden rounded-2xl border border-[#c69a2f]/60 bg-[#fdf8ed] text-[#1a1405] shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+            style={
+              popupRect
+                ? {
+                    top: `${popupRect.top}px`,
+                    left: `${popupRect.left}px`,
+                    width: `${popupRect.width}px`,
+                    maxHeight: `${popupRect.maxHeight}px`,
+                  }
+                : {
+                    top: "16px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    width: "calc(100vw - 24px)",
+                    maxWidth: "32rem",
+                    maxHeight: "calc(100dvh - 32px)",
+                  }
+            }
           >
             {/* Sticky Header dengan tombol X di pojok kanan atas */}
             <div className="flex shrink-0 items-center justify-between border-b border-[#c69a2f]/25 bg-gradient-to-r from-[#f8eed6] to-[#fdf8ed] px-5 py-3.5">
