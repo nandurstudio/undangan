@@ -198,15 +198,24 @@ export default function GuestStarShowcase({
           width={364}
           height={710}
           sizes="(max-width: 640px) 70vw, 340px"
-          style={{
-            maskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
-            WebkitMaskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
-          }}
+          style={
+            revealed
+              ? {
+                  maskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
+                  WebkitMaskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
+                }
+              : {
+                  maskImage:
+                    "radial-gradient(ellipse 84% 86% at 50% 42%, black 58%, transparent 96%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 84% 86% at 50% 42%, black 58%, transparent 96%)",
+                }
+          }
           className={cn(
-            "relative z-10 h-auto w-auto max-w-[220px] sm:max-w-[270px] md:max-w-[300px] max-h-[46dvh] sm:max-h-[54dvh] object-contain select-none transition-all duration-300 hover:scale-[1.03]",
+            "relative z-10 h-auto w-auto max-w-[220px] sm:max-w-[270px] md:max-w-[300px] max-h-[46dvh] sm:max-h-[54dvh] object-contain select-none transition-transform duration-300 hover:scale-[1.03]",
             revealed
               ? "drop-shadow-[0_20px_45px_rgba(0,0,0,0.92)]"
-              : "drop-shadow-[0_0_28px_rgba(198,154,47,0.35)]",
+              : "",
           )}
         />
 

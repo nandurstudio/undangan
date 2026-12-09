@@ -838,7 +838,7 @@ export default async function InvitationPage({
                       alt={item.alt}
                       width={120}
                       height={120}
-                      className="w-16 h-16 rounded-2xl bg-black/40 p-2"
+                      className="w-14 h-14 p-1"
                       imageClassName="object-contain"
                       hasOrnament={false}
                     />
@@ -860,7 +860,7 @@ export default async function InvitationPage({
                     alt="Peserta dianjurkan membawa botol minum (tumbler) dan goodie bag pribadi"
                     width={120}
                     height={120}
-                    className="w-16 h-16 rounded-2xl bg-black/40 p-2"
+                    className="w-14 h-14 p-1"
                     imageClassName="object-contain"
                     hasOrnament={false}
                   />
@@ -883,20 +883,61 @@ export default async function InvitationPage({
                 variant="dark"
                 className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 text-left p-4 sm:p-6 transition-transform hover:-translate-y-1"
               >
-                <div className="relative shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl bg-black/40 border border-[#c69a2f]/30 text-[#edd58c]">
-                  <svg
-                    className="w-8 h-8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-                    <path d="M7 2v20" />
-                    <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-                  </svg>
+                <div className="relative shrink-0">
+                  <ImageCardLightbox
+                    src="/media/protocol/lunch.svg"
+                    alt="Ketentuan Pengambilan Lunch"
+                    width={120}
+                    height={120}
+                    className="w-14 h-14 p-1"
+                    imageClassName="object-contain"
+                    hasOrnament={false}
+                    modalDetails={
+                      <div>
+                        <h4 className="font-cinzel text-sm sm:text-base font-bold uppercase tracking-[0.12em] text-[#edd58c]">
+                          Ketentuan Pengambilan Lunch
+                        </h4>
+                        <ol className="mt-2.5 space-y-2 text-xs sm:text-sm font-serif italic leading-relaxed text-white/95 list-[lower-alpha] pl-5">
+                          <li>
+                            Sistem penyajian menggunakan{" "}
+                            <strong className="font-semibold not-italic text-[#edd58c]">
+                              Buffet / Prasmanan
+                            </strong>
+                            .
+                          </li>
+                          <li>
+                            Setiap peserta hanya berhak atas{" "}
+                            <strong className="font-semibold not-italic text-[#edd58c]">
+                              1 (satu) <em>lunch plate</em>
+                            </strong>{" "}
+                            melalui{" "}
+                            <strong className="font-semibold not-italic text-[#edd58c]">
+                              Scan QR Code
+                            </strong>
+                            .
+                          </li>
+                          <li>
+                            Dianjurkan mengambil makanan{" "}
+                            <strong className="font-semibold not-italic text-[#edd58c]">
+                              secukupnya sesuai kebutuhan
+                            </strong>
+                            .
+                          </li>
+                          <li>
+                            Setelah selesai makan, silakan letakkan piring kotor di{" "}
+                            <strong className="font-semibold not-italic text-[#edd58c]">
+                              tempat yang telah disediakan
+                            </strong>{" "}
+                            (
+                            <strong className="font-semibold not-italic text-[#f6ad55]">
+                              tidak diperkenankan
+                            </strong>{" "}
+                            menyimpannya di bawah kursi).
+                          </li>
+                        </ol>
+                      </div>
+                    }
+                  />
                 </div>
                 <div className="flex-1">
                   <h3 className="font-cinzel text-sm sm:text-base font-bold uppercase tracking-[0.12em] text-[#edd58c]">

@@ -652,7 +652,7 @@ export default function ScannerClient({
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-[#c69a2f]/25 bg-black/60 min-h-[210px]">
+          <div className="relative w-full overflow-hidden rounded-2xl border border-[#c69a2f]/25 bg-black/60 min-h-[210px]">
             {/* Node kosong khusus dikelola html5-qrcode agar tidak bentrok dengan React DOM */}
             <div id="qr-reader-region" className="w-full" />
             {!cameraActive && (
@@ -666,7 +666,7 @@ export default function ScannerClient({
 
           {/* Dropdown Kamera di bawah viewport kamera */}
           {cameras.length > 0 && (
-            <div className="mx-auto flex w-full max-w-sm items-center gap-2">
+            <div className="flex w-full items-center gap-2">
               <span className="shrink-0 text-[11px] font-semibold text-white/65">
                 Kamera:
               </span>

@@ -98,7 +98,7 @@ export default function InvitationShell({
   const [playing, setPlaying] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(false);
-  const [scrollMode, setScrollMode] = useState<"snap" | "smooth">("snap");
+  const [scrollMode, setScrollMode] = useState<"snap" | "smooth">("smooth");
   const [showTrackInfo, setShowTrackInfo] = useState(false);
 
   useEffect(() => {
@@ -675,11 +675,11 @@ export default function InvitationShell({
           <div className="absolute inset-0 bg-black/25 backdrop-blur-[2px]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/10 to-black/60 pointer-events-none" />
 
-          {/* Modal Container: Flex column fitting viewport height strictly without scrolling */}
-          <div className="relative z-10 flex h-full max-h-[98dvh] w-full max-w-7xl flex-col items-center justify-between text-center select-text px-3 py-3 sm:px-6 sm:py-5">
+          {/* Modal Container: Smart proportional spacing (justify-evenly + max-h) agar seimbang di layar tinggi & aman di layar pendek */}
+          <div className="relative z-10 flex h-full max-h-[82dvh] sm:max-h-[92dvh] w-full max-w-7xl flex-col items-center justify-evenly gap-2 text-center select-text px-3 py-2 sm:px-6 sm:py-4">
 
             {/* Top Section: Heading & Subtitle (shrink-0 agar selalu proporsional) */}
-            <div className="flex shrink-0 items-center justify-center z-20 cursor-text select-text py-1 px-2">
+            <div className="flex shrink-0 items-center justify-center z-20 cursor-text select-text py-0.5 px-2">
               <div className="space-y-1">
                 <span className="block font-cinzel text-[clamp(1.45rem,min(6.2vw,6.8dvh),3.75rem)] font-bold uppercase tracking-[0.12em] text-[#f6ecd4] drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] leading-tight">
                   You Are Invited
@@ -690,12 +690,12 @@ export default function InvitationShell({
               </div>
             </div>
 
-            {/* Center Ticket: Mengisi sisa ruang vertikal (flex-1 min-h-0) sehingga button bawah selalu terlihat */}
-            <div className="relative z-30 flex min-h-0 w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl flex-1 items-center justify-center py-2 [perspective:1100px]">
+            {/* Center Ticket: Ukuran mengikuti sisa tinggi & lebar layar secara proporsional */}
+            <div className="relative z-30 flex min-h-0 shrink w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl items-center justify-center py-1 [perspective:1100px]">
               {/* Wrapper ukuran tiket mengikuti sisa tinggi layar secara proporsional */}
               <div
                 style={{
-                  width: "min(100%, calc((100dvh - 210px) * 4000 / 1294))",
+                  width: "min(100%, calc((100dvh - 205px) * 4000 / 1294))",
                 }}
                 className="relative flex items-center justify-center"
               >

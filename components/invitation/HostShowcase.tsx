@@ -238,7 +238,7 @@ export default function HostShowcase({
                   onClick={(e) => openHostLightbox(member, e.currentTarget)}
                   aria-label={`Lihat foto ${member.alt}`}
                   className={cn(
-                    "cursor-pointer bg-transparent border-0 p-0 focus:outline-none transition-all duration-300 hover:scale-[1.04] active:scale-95",
+                    "cursor-pointer bg-transparent border-0 p-0 focus:outline-none",
                     idx === 0 ? "z-10" : "z-20",
                     isZoomed ? "opacity-0" : "opacity-100",
                   )}
@@ -304,7 +304,7 @@ export default function HostShowcase({
         )}
       </div>
 
-      {/* Enlarged Transparent PNG Portrait Lightbox (FLIP zoom-in/out dari posisi elemen, klik luar untuk tutup) */}
+      {/* Enlarged Transparent PNG Portrait Lightbox (FLIP zoom-in/out dari posisi elemen tanpa fade opacity) */}
       {activeHost &&
         typeof document !== "undefined" &&
         createPortal(
@@ -313,26 +313,43 @@ export default function HostShowcase({
             aria-modal="true"
             aria-label={activeHost.alt}
             onClick={closeHostLightbox}
-            style={{
-              opacity: backdropOpacity,
-              transition: "opacity 0.4s ease",
-            }}
-            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-md cursor-pointer"
+            className="fixed inset-0 z-[9999] cursor-pointer"
           >
+            {/* Dark Blurry Backdrop terpisah agar tidak memudarkan gambar yang sedang zoom */}
+            <div
+              style={{
+                opacity: backdropOpacity,
+                transition: "opacity 0.35s ease",
+              }}
+              className="pointer-events-none absolute inset-0 bg-black/80 backdrop-blur-md"
+            />
             <div
               style={modalStyle}
               className="pointer-events-none flex flex-col items-center justify-center"
             >
-              <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.45)_0%,_rgba(198,154,47,0.18)_45%,_transparent_72%)] blur-2xl" />
+              <div
+                style={{
+                  opacity: backdropOpacity,
+                  transform: `translate(-50%, -50%) scale(${backdropOpacity ? 1 : 0.65})`,
+                  transition: "opacity 0.42s ease, transform 0.42s ease",
+                }}
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.45)_0%,_rgba(198,154,47,0.18)_45%,_transparent_72%)] blur-2xl"
+              />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={activeHost.src}
                 alt={activeHost.alt}
-                className="relative z-10 h-full w-full object-contain drop-shadow-[0_0_40px_rgba(237,213,140,0.5)]"
+                style={{
+                  filter: backdropOpacity
+                    ? "drop-shadow(0 0 36px rgba(237,213,140,0.45))"
+                    : "drop-shadow(0 22px 45px rgba(0,0,0,0.92))",
+                  transition: "filter 0.42s ease",
+                }}
+                className="relative z-10 h-full w-full object-contain"
               />
               <p
                 style={{ opacity: backdropOpacity, transition: "opacity 0.25s ease" }}
-                className="relative z-10 mt-2 shrink-0 whitespace-nowrap rounded-full border border-[#c69a2f]/50 bg-black/70 px-5 py-1.5 font-cinzel text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#edd58c] backdrop-blur-sm"
+                className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-3 z-10 whitespace-nowrap rounded-full border border-[#c69a2f]/50 bg-black/70 px-5 py-1.5 font-cinzel text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-[#edd58c] backdrop-blur-sm"
               >
                 {activeHost.alt}
               </p>

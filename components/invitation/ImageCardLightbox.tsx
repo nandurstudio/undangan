@@ -15,6 +15,7 @@ interface ImageCardLightboxProps {
   priority?: boolean;
   enableZoomPan?: boolean;
   downloadFileName?: string;
+  modalDetails?: React.ReactNode;
 }
 
 export default function ImageCardLightbox({
@@ -28,6 +29,7 @@ export default function ImageCardLightbox({
   priority = false,
   enableZoomPan = false,
   downloadFileName,
+  modalDetails,
 }: ImageCardLightboxProps) {
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -154,13 +156,17 @@ export default function ImageCardLightbox({
         }}
       >
         <div
-          className={`relative overflow-hidden rounded-3xl ${
+          className={`relative overflow-hidden ${
             hasOrnament
-              ? "p-[3px] bg-gradient-to-b from-[#f2d388] via-[#c69a2f] to-[#735118] shadow-[0_12px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(198,154,47,0.2)]"
+              ? "rounded-3xl p-[3px] bg-gradient-to-b from-[#f2d388] via-[#c69a2f] to-[#735118] shadow-[0_12px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(198,154,47,0.2)]"
               : ""
           }`}
         >
-          <div className="relative overflow-hidden rounded-[21px] bg-[#14161a]">
+          <div
+            className={`relative overflow-hidden ${
+              hasOrnament ? "rounded-[21px] bg-[#14161a]" : "bg-transparent"
+            }`}
+          >
             {/* Shimmer sweep on hover */}
             <div className="absolute inset-0 z-10 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-in-out pointer-events-none" />
 
@@ -357,7 +363,9 @@ export default function ImageCardLightbox({
                     if (e.touches.length === 0) setIsPanning(false);
                   }}
                   style={enableZoomPan ? { touchAction: "none" } : undefined}
-                  className={`relative z-10 my-auto flex items-center justify-center w-full h-[calc(100%-92px)] overflow-hidden rounded-xl p-1 ${
+                  className={`relative z-10 flex items-center justify-center w-full overflow-hidden rounded-xl p-1 ${
+                    modalDetails ? "h-28 sm:h-36 shrink-0" : "my-auto h-[calc(100%-92px)]"
+                  } ${
                     enableZoomPan
                       ? zoomScale > 1
                         ? isPanning
@@ -385,6 +393,12 @@ export default function ImageCardLightbox({
                     className="max-h-full max-w-full object-contain select-none rounded-lg shadow-md will-change-transform"
                   />
                 </div>
+
+                {modalDetails && (
+                  <div className="relative z-10 mt-3 w-full max-w-lg flex-1 overflow-y-auto rounded-2xl border border-[#c69a2f]/30 bg-black/50 p-4 text-left">
+                    {modalDetails}
+                  </div>
+                )}
 
                 <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                   {enableZoomPan && (
