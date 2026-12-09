@@ -6,16 +6,17 @@ import { CHECKIN_CATEGORIES } from "@/lib/checkin-categories";
 import { prisma } from "@/lib/prisma";
 
 const updateEventSchema = z.object({
-  title: z.string().trim().min(1, "Judul wajib diisi.").max(120),
+  title: z.string().trim().min(1, "Judul wajib diisi.").max(120).optional(),
   subtitle: z.string().trim().max(160).optional().nullable(),
-  hostNames: z.string().trim().min(1, "Nama penyelenggara wajib diisi.").max(120),
-  eventDate: z.string().min(1, "Tanggal & jam acara wajib diisi."),
+  hostNames: z.string().trim().min(1, "Nama penyelenggara wajib diisi.").max(120).optional(),
+  eventDate: z.string().min(1, "Tanggal & jam acara wajib diisi.").optional(),
   venue: z.string().trim().max(160).optional().nullable(),
   address: z.string().trim().max(300).optional().nullable(),
   scannerPin: z
     .string()
     .trim()
-    .regex(/^\d{4}$/, "PIN Scanner harus tepat 4 digit angka."),
+    .regex(/^\d{4}$/, "PIN Scanner harus tepat 4 digit angka.")
+    .optional(),
   enabledQrCategories: z.array(z.enum(CHECKIN_CATEGORIES)).optional(),
   quote: z.string().trim().max(500).optional().nullable(),
 });
@@ -79,28 +80,31 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const parsedDate = new Date(parsed.data.eventDate);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return NextResponse.json(
-        { ok: false, error: "Format tanggal tidak valid." },
-        { status: 400 },
-      );
+    let parsedDate: Date | undefined;
+    if (parsed.data.eventDate !== undefined) {
+      parsedDate = new Date(parsed.data.eventDate);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return NextResponse.json(
+          { ok: false, error: "Format tanggal tidak valid." },
+          { status: 400 },
+        );
+      }
     }
 
     const updated = await prisma.event.update({
       where: { id: activeEvent.id },
       data: {
-        title: parsed.data.title,
-        subtitle: parsed.data.subtitle || null,
-        hostNames: parsed.data.hostNames,
-        eventDate: parsedDate,
-        venue: parsed.data.venue || null,
-        address: parsed.data.address || null,
-        scannerPin: parsed.data.scannerPin,
-        ...(parsed.data.enabledQrCategories
+        ...(parsed.data.title !== undefined ? { title: parsed.data.title } : {}),
+        ...(parsed.data.subtitle !== undefined ? { subtitle: parsed.data.subtitle || null } : {}),
+        ...(parsed.data.hostNames !== undefined ? { hostNames: parsed.data.hostNames } : {}),
+        ...(parsedDate !== undefined ? { eventDate: parsedDate } : {}),
+        ...(parsed.data.venue !== undefined ? { venue: parsed.data.venue || null } : {}),
+        ...(parsed.data.address !== undefined ? { address: parsed.data.address || null } : {}),
+        ...(parsed.data.scannerPin !== undefined ? { scannerPin: parsed.data.scannerPin } : {}),
+        ...(parsed.data.enabledQrCategories !== undefined
           ? { enabledQrCategories: parsed.data.enabledQrCategories }
           : {}),
-        quote: parsed.data.quote || null,
+        ...(parsed.data.quote !== undefined ? { quote: parsed.data.quote || null } : {}),
       },
     });
 

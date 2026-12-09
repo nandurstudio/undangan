@@ -1,10 +1,10 @@
 "use client";
 
-import { KeyRound, Plus, Shield, Trash2, UserCheck, UserX } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { KeyRound, Loader2, Plus, Shield, Trash2, UserCheck, UserX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
-import type { AdminAccessUser, AdminSessionRole } from "@/components/admin/types";
+import type { AdminAccessUser, AdminGuest, AdminSessionRole } from "@/components/admin/types";
 
 type AdminAccessPanelProps = {
   onNotify: (msg: string, type?: "ok" | "err") => void;
@@ -35,6 +35,12 @@ export default function AdminAccessPanel({ onNotify }: AdminAccessPanelProps) {
   const [selectedDepts, setSelectedDepts] = useState<string[]>([]);
   const [passcode, setPasscode] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Typeahead loader untuk Nama PIC / Panitia dari database guests
+  const [suggestions, setSuggestions] = useState<AdminGuest[]>([]);
+  const [searchingName, setSearchingName] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminAccessUser | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -80,6 +86,52 @@ export default function AdminAccessPanel({ onNotify }: AdminAccessPanelProps) {
       active = false;
     };
   }, [onNotify]);
+
+  // Close autocomplete dropdown on outside click
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  // Debounced loader mencari nama dari database saat mengetik
+  useEffect(() => {
+    const q = name.trim();
+    if (q.length < 2 || !dropdownOpen) {
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      setSearchingName(true);
+      fetch(`/api/admin/guests?q=${encodeURIComponent(q)}&pageSize=8`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((data) => {
+          if (active && data.ok) {
+            setSuggestions(data.guests ?? []);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setSearchingName(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [name, dropdownOpen]);
+
+  function handleSelectSuggestion(g: AdminGuest) {
+    setName(g.name);
+    setDropdownOpen(false);
+    if (g.department && !selectedDepts.includes(g.department)) {
+      setSelectedDepts((prev) => [...prev, g.department!]);
+    }
+  }
 
   function toggleDept(dept: string) {
     setSelectedDepts((prev) =>
@@ -208,17 +260,67 @@ export default function AdminAccessPanel({ onNotify }: AdminAccessPanelProps) {
         </h3>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <div>
+          <div ref={pickerRef} className="relative">
             <label className="mb-1 block text-[11px] text-white/65">
               Nama PIC / Panitia *
             </label>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Yohana / Admin Produksi"
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                required
+                value={name}
+                onFocus={() => {
+                  if (name.trim().length >= 2) setDropdownOpen(true);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setName(val);
+                  if (val.trim().length >= 2) {
+                    setDropdownOpen(true);
+                  } else {
+                    setDropdownOpen(false);
+                    setSuggestions([]);
+                  }
+                }}
+                placeholder="Ketik nama untuk cari dari database..."
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 pr-8 text-xs text-white focus:border-amber-300/60 focus:outline-none"
+              />
+              {searchingName && (
+                <Loader2 className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-amber-300" />
+              )}
+            </div>
+
+            {dropdownOpen && name.trim().length >= 2 && (
+              <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-amber-300/35 bg-zinc-950 p-1 shadow-2xl">
+                {searchingName && suggestions.length === 0 ? (
+                  <div className="px-3 py-2 text-[11px] text-white/50">Mencari di database...</div>
+                ) : suggestions.length === 0 ? (
+                  <div className="px-3 py-2 text-[11px] text-white/45">
+                    Tidak ditemukan — nama tetap bisa dipakai manual.
+                  </div>
+                ) : (
+                  suggestions.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => handleSelectSuggestion(g)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] hover:bg-amber-300/15"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-white">{g.name}</p>
+                        <p className="truncate text-[10px] text-white/50">
+                          {g.nik || "No NIK"} • {g.department || "No Dept"}
+                        </p>
+                      </div>
+                      {g.tag === "PANITIA" && (
+                        <span className="shrink-0 rounded-full border border-purple-400/40 bg-purple-500/15 px-1.5 py-0.2 text-[9px] font-semibold text-purple-200">
+                          Panitia
+                        </span>
+                      )}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
           <div>
