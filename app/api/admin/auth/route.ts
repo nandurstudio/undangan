@@ -6,7 +6,9 @@ import {
   getAdminSessionFromCookies,
   getExpectedAdminPasscode,
   signAdminSession,
+  type AdminSession,
 } from "@/lib/admin-auth";
+import { prisma } from "@/lib/prisma";
 import {
   getClientIp,
   isRateLimited,
@@ -55,20 +57,38 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!timingSafeEqualStrings(parsed.data.passcode, getExpectedAdminPasscode())) {
+    let sessionPayload: AdminSession | null = null;
+
+    if (timingSafeEqualStrings(parsed.data.passcode, getExpectedAdminPasscode())) {
+      sessionPayload = {
+        role: "SUPERADMIN",
+        label: "Nandang Duryat (Super Admin)",
+        departments: [],
+      };
+    } else {
+      const access = await prisma.adminAccess.findUnique({
+        where: { passcode: parsed.data.passcode },
+      });
+      if (access && access.isActive) {
+        sessionPayload = {
+          role: access.role,
+          label: access.name,
+          departments: access.departments,
+        };
+      }
+    }
+
+    if (!sessionPayload) {
       recordFailedAttempt("admin-auth", clientIp);
       return NextResponse.json(
-        { ok: false, error: "Passcode admin salah." },
+        { ok: false, error: "Passcode admin salah atau akun nonaktif." },
         { status: 401 },
       );
     }
 
     resetRateLimit("admin-auth", clientIp);
 
-    const jwt = await signAdminSession({
-      role: "SUPERADMIN",
-      label: "Admin KNGREAT",
-    });
+    const jwt = await signAdminSession(sessionPayload);
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set(ADMIN_COOKIE, jwt, {

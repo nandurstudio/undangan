@@ -48,6 +48,12 @@ export async function PATCH(request: Request) {
     if (!session) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
+    if (session.role !== "SUPERADMIN") {
+      return NextResponse.json(
+        { ok: false, error: "Hanya Super Admin yang dapat mengubah pengaturan acara." },
+        { status: 403 },
+      );
+    }
 
     const parsed = updateEventSchema.safeParse(await request.json());
     if (!parsed.success) {

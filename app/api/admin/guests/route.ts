@@ -1,20 +1,13 @@
 import { nanoid } from "nanoid";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 
-import { getAdminSessionFromCookies } from "@/lib/admin-auth";
+import { canAccessDepartment, getAdminSessionFromCookies } from "@/lib/admin-auth";
+import { guestPayloadSchema } from "@/lib/admin-guest-schema";
+import { parseGuestQueryParams, queryAdminGuests } from "@/lib/admin-guests-query";
 import { normalizeGuestName } from "@/lib/name-normalize";
 import { prisma } from "@/lib/prisma";
 
-const createGuestSchema = z.object({
-  name: z.string().trim().min(1, "Nama tamu wajib diisi.").max(120),
-  department: z.string().trim().max(120).optional().default(""),
-  phone: z.string().trim().max(32).optional().default(""),
-  accommodation: z.string().trim().max(160).optional().default(""),
-  invitedCount: z.coerce.number().int().min(1).max(20).default(1),
-});
-
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await getAdminSessionFromCookies();
     if (!session) {
@@ -28,59 +21,44 @@ export async function GET() {
     });
 
     if (!activeEvent) {
-      return NextResponse.json({ ok: true, guests: [] });
+      return NextResponse.json({
+        ok: true,
+        guests: [],
+        pagination: { page: 1, pageSize: 20, total: 0, totalPages: 1 },
+        summary: {
+          total: 0,
+          hadir: 0,
+          tidakHadir: 0,
+          diwakilkan: 0,
+          menunggu: 0,
+          checkedIn: 0,
+          sent: 0,
+          notSent: 0,
+          opened: 0,
+          notOpened: 0,
+          missingEmail: 0,
+          missingWa: 0,
+          picBis: 0,
+          pic: 0,
+          tagPeserta: 0,
+          tagPanitia: 0,
+        },
+        serverTime: new Date().toISOString(),
+      });
     }
 
-    const guests = await prisma.guest.findMany({
-      where: { eventId: activeEvent.id },
-      orderBy: { createdAt: "desc" },
-      include: {
-        rsvp: {
-          select: {
-            attendance: true,
-            guestCount: true,
-            wish: true,
-            updatedAt: true,
-          },
-        },
-        checkIns: {
-          orderBy: { checkedInAt: "desc" },
-          select: {
-            id: true,
-            category: true,
-            guestCount: true,
-            checkedInAt: true,
-            checkedInBy: true,
-          },
-        },
-      },
-    });
+    const { searchParams } = new URL(request.url);
+    const params = parseGuestQueryParams(searchParams);
+    const allowedDepts =
+      session.role !== "SUPERADMIN" && session.departments.length > 0
+        ? session.departments
+        : undefined;
+    const result = await queryAdminGuests(activeEvent.id, params, allowedDepts);
 
     return NextResponse.json({
       ok: true,
-      guests: guests.map((g) => {
-        const absensi = g.checkIns.find((c) => c.category === "ABSENSI");
-        return {
-          id: g.id,
-          token: g.token,
-          name: g.name,
-          department: g.department,
-          phone: g.phone,
-          accommodation: g.accommodation,
-          invitedCount: g.invitedCount,
-          firstOpenedAt: g.firstOpenedAt?.toISOString() ?? null,
-          lastOpenedAt: g.lastOpenedAt?.toISOString() ?? null,
-          openCount: g.openCount,
-          attendance: g.rsvp?.attendance ?? "MENUNGGU",
-          rsvpGuestCount: g.rsvp?.guestCount ?? 0,
-          wish: g.rsvp?.wish ?? null,
-          checkedInAt: absensi?.checkedInAt ?? null,
-          checkedInBy: absensi?.checkedInBy ?? null,
-          claims: Object.fromEntries(
-            g.checkIns.map((c) => [c.category, c.checkedInAt.toISOString()]),
-          ),
-        };
-      }),
+      ...result,
+      serverTime: new Date().toISOString(),
     });
   } catch (error) {
     console.error("[api/admin/guests GET]", error);
@@ -98,7 +76,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const parsed = createGuestSchema.safeParse(await request.json());
+    if (session.role === "GROUP_ADMIN") {
+      return NextResponse.json(
+        { ok: false, error: "Group Admin hanya memiliki akses untuk menyebarkan undangan." },
+        { status: 403 },
+      );
+    }
+
+    const parsed = guestPayloadSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
         {
@@ -122,14 +107,29 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!canAccessDepartment(session, parsed.data.department)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Anda hanya dapat menambahkan peserta untuk departemen: ${session.departments.join(", ")}.`,
+        },
+        { status: 403 },
+      );
+    }
+
     const created = await prisma.guest.create({
       data: {
         eventId: activeEvent.id,
         token: nanoid(10),
+        nik: parsed.data.nik || null,
         name: normalizeGuestName(parsed.data.name),
         department: parsed.data.department || null,
+        emailKantor: parsed.data.emailKantor?.toLowerCase() || null,
+        emailPribadi: parsed.data.emailPribadi?.toLowerCase() || null,
         phone: parsed.data.phone || null,
         accommodation: parsed.data.accommodation || null,
+        tag: parsed.data.tag,
+        role: parsed.data.role,
         invitedCount: parsed.data.invitedCount,
       },
     });

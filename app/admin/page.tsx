@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import AdminClient from "@/components/admin/AdminClient";
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
+import { queryAdminGuests } from "@/lib/admin-guests-query";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,32 @@ export const metadata: Metadata = {
   description: "Kelola tamu undangan, RSVP, check-in, dan PIN scanner.",
 };
 
+const EMPTY_SUMMARY = {
+  total: 0,
+  hadir: 0,
+  tidakHadir: 0,
+  diwakilkan: 0,
+  menunggu: 0,
+  checkedIn: 0,
+  sent: 0,
+  notSent: 0,
+  opened: 0,
+  notOpened: 0,
+  missingEmail: 0,
+  missingWa: 0,
+  picBis: 0,
+  pic: 0,
+  tagPeserta: 0,
+  tagPanitia: 0,
+};
+
+const EMPTY_PAGINATION = {
+  page: 1,
+  pageSize: 20,
+  total: 0,
+  totalPages: 1,
+};
+
 export default async function AdminPage() {
   const session = await getAdminSessionFromCookies();
 
@@ -18,8 +45,11 @@ export default async function AdminPage() {
     return (
       <AdminClient
         initialAuthenticated={false}
+        initialSession={null}
         initialEvent={null}
         initialGuests={[]}
+        initialPagination={EMPTY_PAGINATION}
+        initialSummary={EMPTY_SUMMARY}
       />
     );
   }
@@ -29,33 +59,36 @@ export default async function AdminPage() {
     orderBy: { createdAt: "desc" },
   });
 
-  const guests = event
-    ? await prisma.guest.findMany({
-        where: { eventId: event.id },
-        orderBy: { createdAt: "desc" },
-        include: {
-          rsvp: {
-            select: {
-              attendance: true,
-              guestCount: true,
-              wish: true,
-            },
-          },
-          checkIns: {
-            orderBy: { checkedInAt: "desc" },
-            select: {
-              category: true,
-              checkedInAt: true,
-              checkedInBy: true,
-            },
-          },
+  const allowedDepts =
+    session.role !== "SUPERADMIN" && session.departments.length > 0
+      ? session.departments
+      : undefined;
+
+  const initialData = event
+    ? await queryAdminGuests(
+        event.id,
+        {
+          q: "",
+          page: 1,
+          pageSize: 20,
+          sortBy: "name",
+          sortDir: "asc",
+          filter: "ALL",
+          roleFilter: "ALL",
+          tagFilter: "ALL",
         },
-      })
-    : [];
+        allowedDepts,
+      )
+    : {
+        guests: [],
+        pagination: EMPTY_PAGINATION,
+        summary: EMPTY_SUMMARY,
+      };
 
   return (
     <AdminClient
       initialAuthenticated
+      initialSession={session}
       initialEvent={
         event
           ? {
@@ -72,29 +105,9 @@ export default async function AdminPage() {
             }
           : null
       }
-      initialGuests={guests.map((g) => {
-        const absensi = g.checkIns.find((c) => c.category === "ABSENSI");
-        return {
-          id: g.id,
-          token: g.token,
-          name: g.name,
-          department: g.department,
-          phone: g.phone,
-          accommodation: g.accommodation,
-          invitedCount: g.invitedCount,
-          firstOpenedAt: g.firstOpenedAt?.toISOString() ?? null,
-          lastOpenedAt: g.lastOpenedAt?.toISOString() ?? null,
-          openCount: g.openCount,
-          attendance: g.rsvp?.attendance ?? "MENUNGGU",
-          rsvpGuestCount: g.rsvp?.guestCount ?? 0,
-          wish: g.rsvp?.wish ?? null,
-          checkedInAt: absensi?.checkedInAt.toISOString() ?? null,
-          checkedInBy: absensi?.checkedInBy ?? null,
-          claims: Object.fromEntries(
-            g.checkIns.map((c) => [c.category, c.checkedInAt.toISOString()]),
-          ),
-        };
-      })}
+      initialGuests={initialData.guests}
+      initialPagination={initialData.pagination}
+      initialSummary={initialData.summary}
     />
   );
 }

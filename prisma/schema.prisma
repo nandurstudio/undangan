@@ -29,6 +29,23 @@ enum AdminRole {
   OPERATOR
 }
 
+enum AdminAccessRole {
+  SUPERADMIN
+  PANITIA
+  GROUP_ADMIN
+}
+
+enum GuestTag {
+  PESERTA
+  PANITIA
+}
+
+enum GuestRole {
+  PESERTA
+  PIC_BIS
+  PIC
+}
+
 enum CheckInCategory {
   ABSENSI
   MAKAN
@@ -108,13 +125,21 @@ model Guest {
   event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   sessionId    String?  @map("session_id") @db.Uuid
   session      Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  token        String   @unique
-  name         String
-  department   String?
-  phone        String?
+  token         String    @unique
+  nik           String?
+  name          String
+  department    String?
+  emailKantor   String?   @map("email_kantor")
+  emailPribadi  String?   @map("email_pribadi")
+  phone         String?
   address       String?
-  accommodation String?  @map("accommodation")
-  invitedCount  Int      @default(1) @map("invited_count")
+  accommodation String?   @map("accommodation")
+  tag           GuestTag  @default(PESERTA)
+  role          GuestRole @default(PESERTA)
+  invitedCount  Int       @default(1) @map("invited_count")
+  sentAt        DateTime? @map("sent_at")
+  sentVia       String?   @map("sent_via")
+  sentCount     Int       @default(0) @map("sent_count")
   firstOpenedAt DateTime? @map("first_opened_at")
   lastOpenedAt  DateTime? @map("last_opened_at")
   openCount     Int       @default(0) @map("open_count")
@@ -127,6 +152,9 @@ model Guest {
   @@index([eventId])
   @@index([department])
   @@index([name])
+  @@index([nik])
+  @@index([tag])
+  @@index([role])
   @@map("guests")
 }
 
@@ -176,4 +204,18 @@ model AdminUser {
   updatedAt DateTime  @updatedAt @map("updated_at")
 
   @@map("admin_users")
+}
+
+model AdminAccess {
+  id          String          @id @default(uuid()) @db.Uuid
+  name        String
+  role        AdminAccessRole @default(GROUP_ADMIN)
+  departments String[]        @default([])
+  passcode    String          @unique
+  isActive    Boolean         @default(true) @map("is_active")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@index([role])
+  @@map("admin_accesses")
 }

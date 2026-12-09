@@ -5,9 +5,12 @@ import { getAuthSecretKey } from "@/lib/security";
 
 export const ADMIN_COOKIE = "undangan_admin_session";
 
+export type AdminSessionRole = "SUPERADMIN" | "PANITIA" | "GROUP_ADMIN";
+
 export type AdminSession = {
-  role: "SUPERADMIN";
+  role: AdminSessionRole;
   label: string;
+  departments: string[];
 };
 
 function getSecretKey() {
@@ -33,10 +36,17 @@ export async function verifyAdminSession(
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
-    if (payload.role !== "SUPERADMIN") return null;
+    const role = payload.role;
+    if (role !== "SUPERADMIN" && role !== "PANITIA" && role !== "GROUP_ADMIN") {
+      return null;
+    }
+    const departments = Array.isArray(payload.departments)
+      ? payload.departments.filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+      : [];
     return {
-      role: "SUPERADMIN",
+      role,
       label: typeof payload.label === "string" ? payload.label : "Admin",
+      departments,
     };
   } catch {
     return null;
@@ -47,4 +57,15 @@ export async function getAdminSessionFromCookies(): Promise<AdminSession | null>
   const store = await cookies();
   const token = store.get(ADMIN_COOKIE)?.value;
   return verifyAdminSession(token);
+}
+
+export function canAccessDepartment(
+  session: AdminSession,
+  department: string | null | undefined,
+): boolean {
+  if (session.role === "SUPERADMIN") return true;
+  if (session.role === "PANITIA" && session.departments.length === 0) return true;
+  if (!department) return false;
+  const target = department.trim().toLowerCase();
+  return session.departments.some((d) => d.trim().toLowerCase() === target);
 }
