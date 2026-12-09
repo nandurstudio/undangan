@@ -780,7 +780,7 @@ export default function AdminClient({
               Beranda
             </a>
             <a
-              href="/u/demo"
+              href={guests[0] ? `/u/${guests[0].token}` : "/"}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-white/75 hover:border-amber-300/40 hover:text-amber-200"
