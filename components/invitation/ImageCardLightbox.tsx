@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 
@@ -101,7 +101,7 @@ export default function ImageCardLightbox({
     });
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isAnimating) return;
     setIsAnimating(true);
     setBackdropOpacity(0);
@@ -125,7 +125,7 @@ export default function ImageCardLightbox({
       setIsOpen(false);
       setIsAnimating(false);
     }, 420);
-  };
+  }, [isAnimating]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,7 +134,7 @@ export default function ImageCardLightbox({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isAnimating]);
+  }, [isOpen, handleClose]);
 
   return (
     <>

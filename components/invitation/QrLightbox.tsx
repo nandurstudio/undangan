@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface QrLightboxProps {
   qrSrc: string;
@@ -76,7 +76,7 @@ export default function QrLightbox({
     });
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isAnimating) return;
     setIsAnimating(true);
     setBackdropOpacity(0);
@@ -108,7 +108,7 @@ export default function QrLightbox({
       setIsOpen(false);
       setIsAnimating(false);
     }, 420);
-  };
+  }, [isAnimating]);
 
   // Close lightbox on Escape key
   useEffect(() => {
@@ -122,7 +122,7 @@ export default function QrLightbox({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isAnimating]);
+  }, [isOpen, handleClose]);
 
   return (
     <>
