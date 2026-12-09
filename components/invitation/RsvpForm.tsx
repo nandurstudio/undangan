@@ -59,6 +59,8 @@ export default function RsvpForm({
   allowDelegation = true,
   guestName,
   guestDepartment,
+  layout = "inline",
+  onSubmitted,
 }: {
   token: string;
   initial: InitialRsvp;
@@ -66,6 +68,8 @@ export default function RsvpForm({
   allowDelegation?: boolean;
   guestName?: string;
   guestDepartment?: string;
+  layout?: "inline" | "popup";
+  onSubmitted?: () => void;
 }) {
   const router = useRouter();
   const visibleOptions = allowDelegation
@@ -211,6 +215,7 @@ export default function RsvpForm({
           : "Konfirmasi kehadiran berhasil terkirim. Terima kasih atas konfirmasi Anda!",
       );
       router.refresh();
+      onSubmitted?.();
     } catch {
       setStatus("error");
       setMessage("Tidak dapat terhubung ke server. Silakan coba lagi.");
@@ -463,13 +468,16 @@ export default function RsvpForm({
         </div>
       </div>
 
-      {/* 5. Tombol Submit: Diposisikan Tegas di Bottom Card */}
-      <div className="pt-3 mt-auto">
-        <button
-          type="submit"
-          disabled={status === "saving"}
-          className="btn-shimmer group relative w-full overflow-hidden rounded-xl border border-[#b88e28] bg-gradient-to-r from-[#d4af37] via-[#f3e5ab] to-[#aa7c11] px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-[#1a1405] shadow-[0_6px_20px_rgba(212,175,55,0.3)] transition-all duration-300 hover:scale-[1.01] hover:brightness-105 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-        >
+      {/* 5. Tombol Submit: Bottom-right untuk popup (tanpa tombol close tambahan), Full width untuk inline */}
+      <div className={layout === "popup" ? "pt-4 mt-2 border-t border-[#c69a2f]/20" : "pt-3 mt-auto"}>
+        <div className={layout === "popup" ? "flex justify-end" : ""}>
+          <button
+            type="submit"
+            disabled={status === "saving"}
+            className={`btn-shimmer group relative overflow-hidden rounded-xl border border-[#b88e28] bg-gradient-to-r from-[#d4af37] via-[#f3e5ab] to-[#aa7c11] text-sm font-extrabold uppercase tracking-wider text-[#1a1405] shadow-[0_6px_20px_rgba(212,175,55,0.3)] transition-all duration-300 hover:scale-[1.01] hover:brightness-105 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+              layout === "popup" ? "w-auto px-6 py-2.5" : "w-full px-6 py-3.5"
+            }`}
+          >
           <span className="relative z-10 flex items-center justify-center gap-2">
             {status === "saving" ? (
               <>
@@ -496,6 +504,7 @@ export default function RsvpForm({
             )}
           </span>
         </button>
+        </div>
 
         {message && (
           <div

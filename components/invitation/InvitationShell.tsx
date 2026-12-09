@@ -81,10 +81,14 @@ function TicketSurfaceOverlay({
 
 export default function InvitationShell({
   children,
+  token,
 }: {
   children: React.ReactNode;
+  token?: string;
 }) {
   const [opened, setOpened] = useState(false);
+  const [pageReady, setPageReady] = useState(false);
+  const hasTrackedOpenRef = useRef(false);
   const [closing, setClosing] = useState(false);
   const [tearPhase, setTearPhase] = useState<TearPhase>("idle");
   const isTorn = tearPhase !== "idle";
@@ -99,6 +103,36 @@ export default function InvitationShell({
   const timeoutsRef = useRef<number[]>([]);
   const fadeRafRef = useRef<number | null>(null);
   const trackTimerRef = useRef<number | null>(null);
+
+  // Deteksi full load halaman (resources + fonts) sebelum tombol Buka Undangan aktif
+  useEffect(() => {
+    let done = false;
+    const markReady = () => {
+      if (done) return;
+      done = true;
+      setPageReady(true);
+    };
+
+    const waitFontsAndMark = () => {
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(markReady).catch(markReady);
+      } else {
+        markReady();
+      }
+    };
+
+    if (document.readyState === "complete") {
+      waitFontsAndMark();
+    } else {
+      window.addEventListener("load", waitFontsAndMark, { once: true });
+    }
+
+    const fallbackTimer = window.setTimeout(markReady, 5000);
+    return () => {
+      window.removeEventListener("load", waitFontsAndMark);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, []);
 
   function triggerTrackInfo() {
     if (trackTimerRef.current !== null) {
@@ -497,7 +531,17 @@ export default function InvitationShell({
   };
 
   function openInvitation() {
-    if (tearPhase !== "idle") return;
+    if (!pageReady || tearPhase !== "idle") return;
+
+    if (token && token !== "demo" && !hasTrackedOpenRef.current) {
+      hasTrackedOpenRef.current = true;
+      void fetch("/api/invitation/open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+        keepalive: true,
+      }).catch(() => {});
+    }
 
     // 1. Play realistic paper tearing sound effect
     if (tearAudioRef.current) {
@@ -761,8 +805,8 @@ export default function InvitationShell({
                 <button
                   type="button"
                   onClick={openInvitation}
-                  disabled={isTorn}
-                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-3 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95 disabled:opacity-75"
+                  disabled={!pageReady || isTorn}
+                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-3 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95 disabled:cursor-wait disabled:opacity-70"
                 >
                   {/* Shimmer light animation effect */}
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
@@ -770,17 +814,29 @@ export default function InvitationShell({
                   {/* Glowing pulse ring */}
                   <span className="absolute -inset-px rounded-full bg-gradient-to-r from-amber-500/0 via-amber-400/30 to-amber-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
-                  {/* Envelope icon */}
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4 md:h-5 md:w-5 fill-amber-300 transition-transform duration-300 group-hover:scale-110 drop-shadow"
-                  >
-                    <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
-                  </svg>
+                  {/* Envelope or loading spinner icon */}
+                  {!pageReady ? (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      className="h-4 w-4 md:h-5 md:w-5 animate-spin text-amber-300"
+                    >
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+                      <path className="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
+                    </svg>
+                  ) : (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4 md:h-5 md:w-5 fill-amber-300 transition-transform duration-300 group-hover:scale-110 drop-shadow"
+                    >
+                      <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z" />
+                    </svg>
+                  )}
 
                   <span className="font-serif tracking-[0.2em] uppercase text-xs sm:text-sm md:text-sm drop-shadow">
-                    Buka Undangan
+                    {!pageReady ? "Memuat Undangan..." : "Buka Undangan"}
                   </span>
                 </button>
               </div>

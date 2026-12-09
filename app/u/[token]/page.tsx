@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import React, { cache } from "react";
@@ -15,7 +14,7 @@ import OrnamentCard from "@/components/invitation/OrnamentCard";
 import QrLightbox from "@/components/invitation/QrLightbox";
 import QrPassesPanel from "@/components/invitation/QrPassesPanel";
 import QrRealtimeWatcher from "@/components/invitation/QrRealtimeWatcher";
-import RsvpForm from "@/components/invitation/RsvpForm";
+import RsvpSectionWithPopup from "@/components/invitation/RsvpSectionWithPopup";
 import Section, {
   Paper,
   SectionTitle,
@@ -220,31 +219,8 @@ export default async function InvitationPage({
     notFound();
   }
 
-  // Catat pembukaan undangan oleh tamu (abaikan token demo & bot link preview)
-  if (guest.token !== "demo") {
-    try {
-      const ua = (await headers()).get("user-agent") ?? "";
-      const isPreviewBot =
-        /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Googlebot|bingbot|Applebot/i.test(
-          ua,
-        );
-      if (!isPreviewBot) {
-        const now = new Date();
-        void prisma.guest
-          .update({
-            where: { id: guest.id },
-            data: {
-              ...(guest.firstOpenedAt ? {} : { firstOpenedAt: now }),
-              lastOpenedAt: now,
-              openCount: { increment: 1 },
-            },
-          })
-          .catch(() => {});
-      }
-    } catch {
-      // Abaikan jika gagal membaca headers/tracking
-    }
-  }
+  // Catat telemetry buka hanya saat tombol "Buka Undangan" diklik (via /api/invitation/open)
+  // agar scrolling / refresh / bot preview tidak menggandakan openCount.
 
   const toName = pickParam(sp.to);
   const adrDept = pickParam(sp.adr);
@@ -360,7 +336,7 @@ export default async function InvitationPage({
     pickParam(sp.reveal) === "1" || checkRevealTime(revealAt);
 
   return (
-    <InvitationShell>
+    <InvitationShell token={guest.token}>
       <QrRealtimeWatcher
         token={activeQrToken}
         eventId={event.id}
@@ -600,25 +576,23 @@ export default async function InvitationPage({
           </div>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
-            <OrnamentCard variant="light" className="p-5 sm:p-7 backdrop-blur-md">
-              <RsvpForm
-                token={guest.token}
-                invitedCount={maxGuestCount}
-                allowDelegation={allowDelegation}
-                guestName={token === "demo" ? toName : undefined}
-                guestDepartment={token === "demo" ? adrDept : undefined}
-                initial={
-                  activeRsvp
-                    ? {
+            <RsvpSectionWithPopup
+              token={guest.token}
+              invitedCount={maxGuestCount}
+              allowDelegation={allowDelegation}
+              guestName={token === "demo" ? toName : undefined}
+              guestDepartment={token === "demo" ? adrDept : undefined}
+              initial={
+                activeRsvp
+                  ? {
                       attendance: activeRsvp.attendance,
                       guestCount: activeRsvp.guestCount,
                       wish: activeRsvp.wish,
                       delegateNik: activeRsvp.delegateNik,
                     }
-                    : null
-                }
-              />
-            </OrnamentCard>
+                  : null
+              }
+            />
 
             <OrnamentCard variant="light" className="p-5 sm:p-7 backdrop-blur-md">
               <GuestbookViewer
@@ -964,9 +938,9 @@ export default async function InvitationPage({
           <p className="mt-1 text-xs text-[#a89368] font-serif">
             Web Invitation by{" "}
             <a
-              href="https://www.nandurstudio.com"
+              href="https://nandurstudio.com/invites/"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer"
             >
               Nandur Studio Event
