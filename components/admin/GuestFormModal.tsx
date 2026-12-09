@@ -4,6 +4,7 @@ import { Save, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { GuestFormValues, GuestRole, GuestTag } from "@/components/admin/types";
+import { DarkSelect } from "@/components/ui/DarkDropdown";
 
 type GuestFormModalProps = {
   open: boolean;
@@ -172,29 +173,31 @@ export default function GuestFormModal({
               <label className="mb-1 block text-[11px] font-medium text-white/70">
                 Tag
               </label>
-              <select
+              <DarkSelect
+                ariaLabel="Tag Peserta"
                 value={form.tag}
-                onChange={(e) => setForm({ ...form, tag: e.target.value as GuestTag })}
-                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-              >
-                <option value="PESERTA">Peserta</option>
-                <option value="PANITIA">Panitia</option>
-              </select>
+                onChange={(v) => setForm({ ...form, tag: v as GuestTag })}
+                options={[
+                  { value: "PESERTA", label: "Peserta", sublabel: "Tamu undangan reguler" },
+                  { value: "PANITIA", label: "Panitia", sublabel: "Panitia pelaksana acara" },
+                ]}
+              />
             </div>
 
             <div>
               <label className="mb-1 block text-[11px] font-medium text-white/70">
                 Role
               </label>
-              <select
+              <DarkSelect
+                ariaLabel="Role Peserta"
                 value={form.role}
-                onChange={(e) => setForm({ ...form, role: e.target.value as GuestRole })}
-                className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-              >
-                <option value="PESERTA">Peserta</option>
-                <option value="PIC_BIS">PIC Bis</option>
-                <option value="PIC">PIC</option>
-              </select>
+                onChange={(v) => setForm({ ...form, role: v as GuestRole })}
+                options={[
+                  { value: "PESERTA", label: "Peserta", sublabel: "Peran standar" },
+                  { value: "PIC_BIS", label: "PIC Bis", sublabel: "Koordinator bus/akomodasi" },
+                  { value: "PIC", label: "PIC", sublabel: "Person in Charge" },
+                ]}
+              />
             </div>
 
             <div>

@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
 
     const { token } = parsed.data;
-    if (token === "demo") {
+    if (token === "demo" || token === "preview") {
       return NextResponse.json({ ok: true, skipped: true });
     }
 

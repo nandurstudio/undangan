@@ -178,9 +178,12 @@ export async function generateMetadata({
   const displayName = pickParam(sp.to) ?? guest.name;
   const displayDept = pickParam(sp.adr) ?? guest.department;
   const eventYear = new Date(guest.event.eventDate).getFullYear();
-  const title = `${guest.event.title} ${eventYear} — ${displayName}`;
+  const eventTitleWithYear = guest.event.title.includes(String(eventYear))
+    ? guest.event.title
+    : `${guest.event.title} ${eventYear}`;
+  const title = `${eventTitleWithYear} — ${displayName}`;
   const eventDateLabel = formatDateId(guest.event.eventDate);
-  const description = `Undangan Resmi untuk ${displayName}${displayDept ? ` (${displayDept})` : ""} — ${guest.event.title} ${eventYear}${guest.event.subtitle ? ` (${guest.event.subtitle})` : ""}, ${eventDateLabel} di ${guest.event.venue ?? "Mercure Hotel Karawang"}.`;
+  const description = `Undangan Resmi untuk ${displayName}${displayDept ? ` (${displayDept})` : ""} — ${eventTitleWithYear}${guest.event.subtitle ? ` (${guest.event.subtitle})` : ""}, ${eventDateLabel} di ${guest.event.venue ?? "Mercure Hotel Karawang"}.`;
 
   return {
     title,

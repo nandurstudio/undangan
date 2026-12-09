@@ -1,7 +1,9 @@
 "use client";
 
+import { Camera, CameraOff, Lock, Shield, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { DarkSelect } from "@/components/ui/DarkDropdown";
 import {
   CATEGORY_META,
   CHECKIN_CATEGORIES,
@@ -347,6 +349,15 @@ export default function ScannerClient({
     };
   }, [stopCamera]);
 
+  // Auto-dismiss floating temporal notification after 4.5s
+  useEffect(() => {
+    if (!outcome) return;
+    const timer = window.setTimeout(() => {
+      setOutcome(null);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [outcome]);
+
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
     setAuthError("");
@@ -455,34 +466,240 @@ export default function ScannerClient({
   }
 
   return (
-    <main className="min-h-dvh bg-[#0d0f12] text-white px-4 py-6 sm:px-6">
-      <div className="mx-auto max-w-3xl space-y-5">
-        {/* Header */}
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#c69a2f]/30 bg-[#14171d]/90 px-4 py-3.5">
-          <div>
-            <h1 className="font-cinzel text-lg sm:text-xl font-bold uppercase tracking-[0.12em] text-[#edd58c]">
-              Scanner {eventTitle}
-            </h1>
-            <p className="text-xs text-white/65">
-              Petugas:{" "}
-              <span className="font-semibold text-white">{operatorName}</span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10"
-          >
-            Kunci Scanner
-          </button>
-        </header>
+    <main className="min-h-dvh bg-[#0d0f12] text-white px-3 py-3 sm:px-6 sm:py-5">
+      {/* Floating Temporal Notification Toast */}
+      {outcome && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md rounded-2xl border p-3.5 shadow-[0_18px_50px_rgba(0,0,0,0.85)] backdrop-blur-md transition-all animate-fade-up ${
+            outcome.type === "checked_in" || outcome.type === "reopened"
+              ? "border-emerald-500/60 bg-emerald-950/90"
+              : outcome.type === "already_checked_in"
+                ? "border-amber-400/65 bg-amber-950/90"
+                : "border-rose-500/60 bg-rose-950/90"
+          }`}
+        >
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              {outcome.type === "error" ? (
+                <>
+                  <span className="inline-block rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200">
+                    Gagal Diproses
+                  </span>
+                  <p className="mt-1.5 text-xs sm:text-sm font-semibold text-rose-100">
+                    {outcome.message}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        outcome.type === "checked_in" ||
+                        outcome.type === "reopened"
+                          ? "bg-emerald-500/25 text-emerald-200"
+                          : "bg-amber-500/25 text-amber-200"
+                      }`}
+                    >
+                      {outcome.type === "checked_in"
+                        ? "Berhasil Diproses"
+                        : outcome.type === "reopened"
+                          ? "QR Dibuka Kembali"
+                          : "Sudah Pernah Diklaim"}
+                    </span>
+                    <span className="rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-2 py-0.5 text-[10px] font-bold uppercase text-[#edd58c]">
+                      {CATEGORY_META[outcome.category].label}
+                    </span>
+                  </div>
+                  <h2 className="mt-1.5 truncate font-display text-lg font-bold text-white">
+                    {outcome.guest.name}
+                  </h2>
+                  {outcome.guest.department && (
+                    <p className="truncate text-[11px] text-white/75">
+                      {outcome.guest.department}
+                    </p>
+                  )}
+                  {outcome.checkedInAt && (
+                    <p className="mt-1 text-[11px] text-white/65">
+                      Pukul {formatTimeId(outcome.checkedInAt)} WIB &bull;{" "}
+                      {outcome.checkedInBy ?? "Operator"}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
 
-        {/* Indikator Sesi QR Dinamis (1 Scanner Auto-Detect Semua QR) */}
-        <section className="rounded-2xl border border-[#c69a2f]/30 bg-[#14171d] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
+              {outcome.type === "already_checked_in" && (
+                <button
+                  type="button"
+                  disabled={processingScan}
+                  onClick={() =>
+                    void processScanAction(
+                      outcome.guest.token,
+                      outcome.category,
+                      "reopen",
+                    )
+                  }
+                  className="rounded-lg border border-amber-400/50 bg-amber-500/25 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/35"
+                >
+                  Reopen
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOutcome(null)}
+                aria-label="Tutup notifikasi"
+                className="rounded-lg border border-white/15 bg-white/10 p-1 text-white/80 hover:bg-white/20"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-3xl space-y-3">
+        {/* Gabungan Header + Kamera QR Scanner di pucuk agar langsung terlihat tanpa scroll */}
+        <section className="rounded-2xl sm:rounded-3xl border border-[#c69a2f]/35 bg-[#14171d] p-3.5 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <h1 className="font-cinzel text-base sm:text-xl font-bold uppercase tracking-[0.1em] text-[#edd58c] truncate">
+                Scanner {eventTitle}
+              </h1>
+              <p className="text-[11px] text-white/65 truncate">
+                Petugas: <span className="font-semibold text-white">{operatorName}</span>
+                <span className="mx-1.5 text-white/30">&bull;</span>
+                <span className="text-white/55">Auto-detect QR Absensi, Makan, Gimmick, H+7</span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <a
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/85 transition hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
+                title="Buka Admin Dashboard"
+              >
+                <Shield className="h-3.5 w-3.5 text-[#edd58c]" />
+                <span>Admin</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white/80 transition hover:bg-white/10"
+                title="Kunci Scanner"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Kunci Scanner</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  cameraActive
+                    ? void stopCamera()
+                    : void startCamera(selectedCameraId || undefined)
+                }
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                  cameraActive
+                    ? "border border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
+                    : "bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] text-black hover:brightness-110"
+                }`}
+              >
+                {cameraActive ? (
+                  <>
+                    <CameraOff className="h-3.5 w-3.5" />
+                    <span>Matikan Kamera</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Aktifkan Kamera</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-[#c69a2f]/25 bg-black/60 min-h-[210px]">
+            {/* Node kosong khusus dikelola html5-qrcode agar tidak bentrok dengan React DOM */}
+            <div id="qr-reader-region" className="w-full" />
+            {!cameraActive && (
+              <div className="absolute inset-0 flex items-center justify-center px-4 text-center pointer-events-none">
+                <p className="text-xs text-white/50">
+                  Tekan &ldquo;Aktifkan Kamera&rdquo; untuk mulai memindai QR Code tamu.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Dropdown Kamera di bawah viewport kamera */}
+          {cameras.length > 0 && (
+            <div className="mx-auto flex w-full max-w-sm items-center gap-2">
+              <span className="shrink-0 text-[11px] font-semibold text-white/65">
+                Kamera:
+              </span>
+              <DarkSelect
+                className="min-w-0 flex-1"
+                ariaLabel="Pilih Kamera"
+                value={selectedCameraId}
+                onChange={(nextId) => {
+                  setSelectedCameraId(nextId);
+                  if (cameraActive) {
+                    void startCamera(nextId);
+                  }
+                }}
+                options={cameras.map((cam) => ({
+                  value: cam.id,
+                  label: cam.label,
+                }))}
+              />
+            </div>
+          )}
+
+          {cameraError && (
+            <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              {cameraError}
+            </p>
+          )}
+        </section>
+
+        {/* Compact Live Stats */}
+        {stats && (
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl border border-[#c69a2f]/30 bg-[#14171d] px-2.5 py-2 text-center">
+              <div className="font-display text-lg sm:text-xl font-bold text-[#edd58c] leading-tight">
+                {stats.checkedInGuests}
+              </div>
+              <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/55">
+                Absensi Hadir
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#c69a2f]/30 bg-[#14171d] px-2.5 py-2 text-center">
+              <div className="font-display text-lg sm:text-xl font-bold text-emerald-400 leading-tight">
+                {stats.estimatedGuests}
+              </div>
+              <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/55">
+                RSVP Hadir
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#c69a2f]/30 bg-[#14171d] px-2.5 py-2 text-center">
+              <div className="font-display text-lg sm:text-xl font-bold text-white/90 leading-tight">
+                {stats.totalInvited}
+              </div>
+              <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-white/55">
+                Total Tamu
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Indikator Sesi QR Dinamis */}
+        <section className="rounded-2xl border border-[#c69a2f]/25 bg-[#14171d] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-xs font-semibold text-white/85">
-              Mode Dinamis: 1 Scanner mendeteksi otomatis semua jenis QR
+            <span className="text-[11px] font-semibold text-white/80">
+              Sesi QR Aktif:
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -491,7 +708,7 @@ export default function ScannerClient({
               return (
                 <span
                   key={cat}
-                  className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${
                     isEnabled
                       ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                       : "border-white/10 bg-black/40 text-white/40"
@@ -502,203 +719,6 @@ export default function ScannerClient({
               );
             })}
           </div>
-        </section>
-
-        {/* Live Stats */}
-        {stats && (
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-2xl border border-[#c69a2f]/30 bg-[#14171d] p-3.5 text-center">
-              <div className="font-display text-2xl sm:text-3xl font-bold text-[#edd58c]">
-                {stats.checkedInGuests}
-              </div>
-              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                Absensi Hadir
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#c69a2f]/30 bg-[#14171d] p-3.5 text-center">
-              <div className="font-display text-2xl sm:text-3xl font-bold text-emerald-400">
-                {stats.estimatedGuests}
-              </div>
-              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                RSVP Hadir
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#c69a2f]/30 bg-[#14171d] p-3.5 text-center">
-              <div className="font-display text-2xl sm:text-3xl font-bold text-white/90">
-                {stats.totalInvited}
-              </div>
-              <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-white/60">
-                Total Tamu
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Result Banner / Modal */}
-        {outcome && (
-          <div
-            className={`rounded-2xl border p-4 sm:p-5 shadow-xl transition-all ${
-              outcome.type === "checked_in" || outcome.type === "reopened"
-                ? "border-emerald-500/50 bg-emerald-950/50"
-                : outcome.type === "already_checked_in"
-                  ? "border-amber-400/60 bg-amber-950/50"
-                  : "border-rose-500/50 bg-rose-950/50"
-            }`}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                {outcome.type === "error" ? (
-                  <>
-                    <span className="inline-block rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                      Gagal Diproses
-                    </span>
-                    <p className="mt-2 text-sm font-semibold text-rose-100">
-                      {outcome.message}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                          outcome.type === "checked_in" ||
-                          outcome.type === "reopened"
-                            ? "bg-emerald-500/25 text-emerald-300"
-                            : "bg-amber-500/25 text-amber-300"
-                        }`}
-                      >
-                        {outcome.type === "checked_in"
-                          ? "Berhasil Diproses"
-                          : outcome.type === "reopened"
-                            ? "QR Dibuka Kembali"
-                            : "Sudah Pernah Diklaim / Scan"}
-                      </span>
-                      <span className="rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#edd58c]">
-                        {CATEGORY_META[outcome.category].label}
-                      </span>
-                    </div>
-                    <h2 className="mt-2 font-display text-xl sm:text-2xl font-bold text-white">
-                      {outcome.guest.name}
-                    </h2>
-                    {outcome.guest.department && (
-                      <p className="text-xs text-white/75">
-                        {outcome.guest.department}
-                      </p>
-                    )}
-                    {outcome.checkedInAt && (
-                      <p className="mt-1.5 text-xs text-white/65">
-                        Pukul {formatTimeId(outcome.checkedInAt)} WIB &bull;
-                        Petugas: {outcome.checkedInBy ?? "Operator"}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {outcome.type === "already_checked_in" && (
-                  <button
-                    type="button"
-                    disabled={processingScan}
-                    onClick={() =>
-                      void processScanAction(
-                        outcome.guest.token,
-                        outcome.category,
-                        "reopen",
-                      )
-                    }
-                    className="rounded-lg border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/30"
-                  >
-                    Reopen QR
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setOutcome(null)}
-                  className="rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
-                >
-                  Tutup
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Camera QR Scanner */}
-        <section className="rounded-3xl border border-[#c69a2f]/35 bg-[#14171d] p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="font-cinzel text-base font-bold uppercase tracking-wider text-[#edd58c]">
-                Kamera QR Code
-              </h2>
-              <p className="text-[11px] text-white/55">
-                Otomatis membaca QR Absensi, Makan, Gimmick, &amp; H+7
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                cameraActive
-                  ? void stopCamera()
-                  : void startCamera(selectedCameraId || undefined)
-              }
-              className={`rounded-xl px-4 py-2 text-xs font-bold uppercase tracking-wider transition ${
-                cameraActive
-                  ? "border border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
-                  : "bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] text-black hover:brightness-110"
-              }`}
-            >
-              {cameraActive ? "Matikan Kamera" : "Aktifkan Kamera"}
-            </button>
-          </div>
-
-          {cameras.length > 0 && (
-            <div className="mb-3 flex items-center gap-2">
-              <label
-                htmlFor="scanner-camera-select"
-                className="shrink-0 text-[11px] font-semibold text-white/70"
-              >
-                Kamera:
-              </label>
-              <select
-                id="scanner-camera-select"
-                value={selectedCameraId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setSelectedCameraId(nextId);
-                  if (cameraActive) {
-                    void startCamera(nextId);
-                  }
-                }}
-                className="min-w-0 flex-1 rounded-xl border border-[#c69a2f]/35 bg-[#0d0f12] px-3 py-1.5 text-xs text-white focus:border-[#edd58c] focus:outline-none"
-              >
-                {cameras.map((cam) => (
-                  <option key={cam.id} value={cam.id}>
-                    {cam.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-[#c69a2f]/25 bg-black/60 min-h-[220px]">
-            {/* Node kosong khusus dikelola html5-qrcode agar tidak bentrok dengan React DOM */}
-            <div id="qr-reader-region" className="w-full" />
-            {!cameraActive && (
-              <div className="absolute inset-0 flex items-center justify-center px-4 text-center pointer-events-none">
-                <p className="text-xs text-white/50">
-                  Tekan &ldquo;Aktifkan Kamera&rdquo; untuk mulai memindai QR Code
-                  tamu.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {cameraError && (
-            <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-              {cameraError}
-            </p>
-          )}
         </section>
 
         {/* Manual Search Fallback & Mitigasi Reopen */}

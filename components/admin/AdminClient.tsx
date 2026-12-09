@@ -45,6 +45,7 @@ import AdminAccessPanel from "@/components/admin/AdminAccessPanel";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import GuestDetailModal from "@/components/admin/GuestDetailModal";
 import GuestFormModal from "@/components/admin/GuestFormModal";
+import { DarkMultiSelect, DarkSelect } from "@/components/ui/DarkDropdown";
 import {
   ROLE_META,
   TAG_META,
@@ -54,11 +55,11 @@ import {
   type GuestFilterType,
   type GuestFormValues,
   type GuestPagination,
-  type GuestRoleFilter,
+  type GuestRole,
   type GuestSortDir,
   type GuestSortField,
   type GuestSummary,
-  type GuestTagFilter,
+  type GuestTag,
 } from "@/components/admin/types";
 import {
   CATEGORY_META,
@@ -197,9 +198,10 @@ export default function AdminClient({
   // Server-side query state (default sort by name asc)
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [filter, setFilter] = useState<GuestFilterType>("ALL");
-  const [roleFilter, setRoleFilter] = useState<GuestRoleFilter>("ALL");
-  const [tagFilter, setTagFilter] = useState<GuestTagFilter>("ALL");
+  const [selectedFilters, setSelectedFilters] = useState<GuestFilterType[]>([]);
+  const [selectedRoles, setSelectedRoles] = useState<GuestRole[]>([]);
+  const [selectedTags, setSelectedTags] = useState<GuestTag[]>([]);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [sortBy, setSortBy] = useState<GuestSortField>("name");
   const [sortDir, setSortDir] = useState<GuestSortDir>("asc");
   const [page, setPage] = useState<number>(initialPagination.page || 1);
@@ -272,9 +274,9 @@ export default function AdminClient({
           pageSize: String(pageSize),
           sortBy,
           sortDir,
-          filter,
-          roleFilter,
-          tagFilter,
+          filters: selectedFilters.join(","),
+          roles: selectedRoles.join(","),
+          tags: selectedTags.join(","),
         });
         const res = await fetch(`/api/admin/guests?${qs.toString()}`, {
           cache: "no-store",
@@ -306,7 +308,7 @@ export default function AdminClient({
         if (!opts?.silent) setLoadingList(false);
       }
     },
-    [authenticated, debouncedQuery, page, pageSize, sortBy, sortDir, filter, roleFilter, tagFilter, notify],
+    [authenticated, debouncedQuery, page, pageSize, sortBy, sortDir, selectedFilters, selectedRoles, selectedTags, notify],
   );
 
   // Trigger fetch whenever query params change
@@ -332,14 +334,51 @@ export default function AdminClient({
   const exportUrl = useMemo(() => {
     const qs = new URLSearchParams({
       q: debouncedQuery,
-      filter,
-      roleFilter,
-      tagFilter,
+      filters: selectedFilters.join(","),
+      roles: selectedRoles.join(","),
+      tags: selectedTags.join(","),
       sortBy,
       sortDir,
     });
     return `/api/admin/guests/export?${qs.toString()}`;
-  }, [debouncedQuery, filter, roleFilter, tagFilter, sortBy, sortDir]);
+  }, [debouncedQuery, selectedFilters, selectedRoles, selectedTags, sortBy, sortDir]);
+
+  function toggleStatusFilter(key: GuestFilterType) {
+    setPage(1);
+    if (key === "ALL") {
+      setSelectedFilters([]);
+      return;
+    }
+    setSelectedFilters((prev) => {
+      if (prev.includes(key)) {
+        return prev.filter((item) => item !== key);
+      }
+      const exclusivePairs: Partial<Record<GuestFilterType, GuestFilterType>> = {
+        SENT: "NOT_SENT",
+        NOT_SENT: "SENT",
+        OPENED: "NOT_OPENED",
+        NOT_OPENED: "OPENED",
+      };
+      const opposite = exclusivePairs[key];
+      const next = opposite ? prev.filter((item) => item !== opposite) : [...prev];
+      return [...next, key];
+    });
+  }
+
+  function toggleTagRoleOption(val: string) {
+    setPage(1);
+    if (val.startsWith("TAG:")) {
+      const tag = val.slice(4) as GuestTag;
+      setSelectedTags((prev) => (prev.includes(tag) ? [] : [tag]));
+      return;
+    }
+    if (val.startsWith("ROLE:")) {
+      const role = val.slice(5) as GuestRole;
+      setSelectedRoles((prev) =>
+        prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role],
+      );
+    }
+  }
 
   function handleSort(field: GuestSortField) {
     if (sortBy === field) {
@@ -756,7 +795,7 @@ export default function AdminClient({
               )}
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => setLogoutConfirmOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -780,7 +819,7 @@ export default function AdminClient({
               Beranda
             </a>
             <a
-              href={guests[0] ? `/u/${guests[0].token}` : "/"}
+              href="/u/preview"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-white/75 hover:border-amber-300/40 hover:text-amber-200"
@@ -825,15 +864,15 @@ export default function AdminClient({
                 { key: "MISSING_EMAIL" as GuestFilterType, label: "No Email", val: summary.missingEmail, cls: "text-orange-300" },
                 { key: "MISSING_WA" as GuestFilterType, label: "No WA", val: summary.missingWa, cls: "text-orange-300" },
               ].map((item) => {
-                const active = filter === item.key;
+                const active =
+                  item.key === "ALL"
+                    ? selectedFilters.length === 0
+                    : selectedFilters.includes(item.key);
                 return (
                   <button
                     key={item.key}
                     type="button"
-                    onClick={() => {
-                      setFilter(item.key);
-                      setPage(1);
-                    }}
+                    onClick={() => toggleStatusFilter(item.key)}
                     className={`rounded-xl border px-2.5 py-1.5 text-left transition ${
                       active
                         ? "border-amber-300/60 bg-amber-300/10"
@@ -930,60 +969,49 @@ export default function AdminClient({
                   )}
                 </div>
 
-                <select
-                  value={
-                    roleFilter !== "ALL"
-                      ? `ROLE:${roleFilter}`
-                      : tagFilter !== "ALL"
-                        ? `TAG:${tagFilter}`
-                        : "ALL"
-                  }
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === "ALL") {
-                      setTagFilter("ALL");
-                      setRoleFilter("ALL");
-                    } else if (v.startsWith("TAG:")) {
-                      setTagFilter(v.slice(4) as GuestTagFilter);
-                      setRoleFilter("ALL");
-                    } else if (v.startsWith("ROLE:")) {
-                      setRoleFilter(v.slice(5) as GuestRoleFilter);
-                      setTagFilter("ALL");
-                    }
+                <DarkMultiSelect
+                  className="min-w-[165px]"
+                  ariaLabel="Filter Tag dan Role"
+                  placeholder="Semua Tag / Role"
+                  selectedValues={[
+                    ...selectedTags.map((t) => `TAG:${t}`),
+                    ...selectedRoles.map((r) => `ROLE:${r}`),
+                  ]}
+                  onToggle={toggleTagRoleOption}
+                  onClear={() => {
+                    setSelectedTags([]);
+                    setSelectedRoles([]);
                     setPage(1);
                   }}
-                  className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-                  aria-label="Filter Tag dan Role"
-                >
-                  <option value="ALL">Semua Tag / Role</option>
-                  <option value="TAG:PESERTA">Peserta ({summary.tagPeserta})</option>
-                  <option value="TAG:PANITIA">Panitia ({summary.tagPanitia})</option>
-                  <option value="ROLE:PIC_BIS">PIC Bis ({summary.picBis})</option>
-                  <option value="ROLE:PIC">PIC ({summary.pic})</option>
-                </select>
+                  options={[
+                    { value: "TAG:PESERTA", label: `Peserta (${summary.tagPeserta})`, group: "Tag" },
+                    { value: "TAG:PANITIA", label: `Panitia (${summary.tagPanitia})`, group: "Tag" },
+                    { value: "ROLE:PIC_BIS", label: `PIC Bis (${summary.picBis})`, group: "Role" },
+                    { value: "ROLE:PIC", label: `PIC (${summary.pic})`, group: "Role" },
+                  ]}
+                />
 
-                <select
-                  value={filter}
-                  onChange={(e) => {
-                    setFilter(e.target.value as GuestFilterType);
-                    setPage(1);
-                  }}
-                  className="rounded-xl border border-white/15 bg-black/60 px-2.5 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-                  aria-label="Filter Status"
-                >
-                  <option value="ALL">Semua Status</option>
-                  <option value="SENT">Sudah Dikirim (Sent)</option>
-                  <option value="NOT_SENT">Belum Dikirim</option>
-                  <option value="OPENED">Sudah Dibuka</option>
-                  <option value="NOT_OPENED">Belum Dibuka</option>
-                  <option value="HADIR">RSVP: Join</option>
-                  <option value="TIDAK_HADIR">RSVP: Tidak Join</option>
-                  <option value="DIWAKILKAN">RSVP: Diwakilkan</option>
-                  <option value="MENUNGGU">RSVP: Menunggu</option>
-                  <option value="CHECKED_IN">Sudah Check-in</option>
-                  <option value="MISSING_EMAIL">Belum Ada Email</option>
-                  <option value="MISSING_WA">Belum Ada WA</option>
-                </select>
+                <DarkMultiSelect
+                  className="min-w-[175px]"
+                  ariaLabel="Filter Status"
+                  placeholder="Semua Status"
+                  selectedValues={selectedFilters}
+                  onToggle={(val) => toggleStatusFilter(val as GuestFilterType)}
+                  onClear={() => toggleStatusFilter("ALL")}
+                  options={[
+                    { value: "SENT", label: "Sudah Dikirim (Sent)", group: "Pengiriman" },
+                    { value: "NOT_SENT", label: "Belum Dikirim", group: "Pengiriman" },
+                    { value: "OPENED", label: "Sudah Dibuka", group: "Akses Undangan" },
+                    { value: "NOT_OPENED", label: "Belum Dibuka", group: "Akses Undangan" },
+                    { value: "HADIR", label: "RSVP: Join", group: "RSVP" },
+                    { value: "TIDAK_HADIR", label: "RSVP: Tidak Join", group: "RSVP" },
+                    { value: "DIWAKILKAN", label: "RSVP: Diwakilkan", group: "RSVP" },
+                    { value: "MENUNGGU", label: "RSVP: Menunggu", group: "RSVP" },
+                    { value: "CHECKED_IN", label: "Sudah Check-in", group: "Lokasi" },
+                    { value: "MISSING_EMAIL", label: "Belum Ada Email", group: "Kontak" },
+                    { value: "MISSING_WA", label: "Belum Ada WA", group: "Kontak" },
+                  ]}
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1495,21 +1523,21 @@ export default function AdminClient({
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span>Tampilkan</span>
-                    <select
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value));
+                    <DarkSelect
+                      className="w-20"
+                      menuClassName="min-w-[90px]"
+                      direction="up"
+                      ariaLabel="Jumlah data per halaman"
+                      value={String(pageSize)}
+                      onChange={(val) => {
+                        setPageSize(Number(val));
                         setPage(1);
                       }}
-                      className="rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-                      aria-label="Jumlah data per halaman"
-                    >
-                      {[10, 20, 50, 100].map((sz) => (
-                        <option key={sz} value={sz}>
-                          {sz}
-                        </option>
-                      ))}
-                    </select>
+                      options={[10, 20, 50, 100].map((sz) => ({
+                        value: String(sz),
+                        label: String(sz),
+                      }))}
+                    />
                   </div>
                 </div>
 
@@ -1800,6 +1828,20 @@ export default function AdminClient({
         loading={deleting}
         onConfirm={confirmDeleteGuest}
         onCancel={() => !deleting && setDeleteTarget(null)}
+      />
+
+      {/* Centered Mobile-Friendly Logout Confirmation */}
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title="Keluar dari Admin?"
+        message="Anda yakin ingin mengakhiri sesi Admin Dashboard saat ini?"
+        confirmLabel="Ya, Keluar"
+        variant="danger"
+        onConfirm={() => {
+          setLogoutConfirmOpen(false);
+          void handleLogout();
+        }}
+        onCancel={() => setLogoutConfirmOpen(false)}
       />
     </main>
   );

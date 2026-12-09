@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import type { AdminAccessUser, AdminGuest, AdminSessionRole } from "@/components/admin/types";
+import { DarkSelect } from "@/components/ui/DarkDropdown";
 
 type AdminAccessPanelProps = {
   onNotify: (msg: string, type?: "ok" | "err") => void;
@@ -325,15 +326,28 @@ export default function AdminAccessPanel({ onNotify }: AdminAccessPanelProps) {
 
           <div>
             <label className="mb-1 block text-[11px] text-white/65">Role Akses</label>
-            <select
+            <DarkSelect
+              ariaLabel="Role Akses Admin"
               value={role}
-              onChange={(e) => setRole(e.target.value as AdminSessionRole)}
-              className="w-full rounded-xl border border-white/15 bg-black/70 px-3 py-2 text-xs text-white focus:border-amber-300/60 focus:outline-none"
-            >
-              <option value="GROUP_ADMIN">Group Admin (Per Departemen)</option>
-              <option value="PANITIA">Panitia (Sebar Undangan &amp; Check-in)</option>
-              <option value="SUPERADMIN">Super Admin (Akses Penuh)</option>
-            </select>
+              onChange={(v) => setRole(v as AdminSessionRole)}
+              options={[
+                {
+                  value: "GROUP_ADMIN",
+                  label: "Group Admin",
+                  sublabel: "Sebar undangan per departemen",
+                },
+                {
+                  value: "PANITIA",
+                  label: "Panitia",
+                  sublabel: "Sebar undangan & Check-in",
+                },
+                {
+                  value: "SUPERADMIN",
+                  label: "Super Admin",
+                  sublabel: "Akses penuh pengaturan acara",
+                },
+              ]}
+            />
           </div>
 
           <div>

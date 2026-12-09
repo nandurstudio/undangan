@@ -22,9 +22,26 @@ export type GuestQueryParams = {
   sortBy?: GuestSortField;
   sortDir?: GuestSortDir;
   filter?: GuestFilterType;
+  filters?: GuestFilterType[];
   roleFilter?: GuestRoleFilter;
+  roles?: GuestRole[];
   tagFilter?: GuestTagFilter;
+  tags?: GuestTag[];
 };
+
+const VALID_STATUS_FILTERS: GuestFilterType[] = [
+  "HADIR",
+  "TIDAK_HADIR",
+  "DIWAKILKAN",
+  "MENUNGGU",
+  "CHECKED_IN",
+  "SENT",
+  "NOT_SENT",
+  "OPENED",
+  "NOT_OPENED",
+  "MISSING_EMAIL",
+  "MISSING_WA",
+];
 
 export function parseGuestQueryParams(searchParams: URLSearchParams): Required<GuestQueryParams> {
   const q = (searchParams.get("q") ?? "").trim();
@@ -53,35 +70,57 @@ export function parseGuestQueryParams(searchParams: URLSearchParams): Required<G
 
   const sortDir: GuestSortDir = searchParams.get("sortDir") === "desc" ? "desc" : "asc";
 
-  const allowedFilters: GuestFilterType[] = [
-    "ALL",
-    "HADIR",
-    "TIDAK_HADIR",
-    "DIWAKILKAN",
-    "MENUNGGU",
-    "CHECKED_IN",
-    "SENT",
-    "NOT_SENT",
-    "OPENED",
-    "NOT_OPENED",
-    "MISSING_EMAIL",
-    "MISSING_WA",
-  ];
+  const allowedFilters: GuestFilterType[] = ["ALL", ...VALID_STATUS_FILTERS];
   const rawFilter = searchParams.get("filter") as GuestFilterType | null;
   const filter: GuestFilterType =
     rawFilter && allowedFilters.includes(rawFilter) ? rawFilter : "ALL";
+
+  const rawFiltersParam = (searchParams.get("filters") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s): s is GuestFilterType => VALID_STATUS_FILTERS.includes(s as GuestFilterType));
+  const filters: GuestFilterType[] =
+    rawFiltersParam.length > 0
+      ? Array.from(new Set(rawFiltersParam))
+      : filter !== "ALL"
+        ? [filter]
+        : [];
 
   const allowedRoles: GuestRoleFilter[] = ["ALL", "PESERTA", "PIC_BIS", "PIC"];
   const rawRole = searchParams.get("roleFilter") as GuestRoleFilter | null;
   const roleFilter: GuestRoleFilter =
     rawRole && allowedRoles.includes(rawRole) ? rawRole : "ALL";
 
+  const validRoles: GuestRole[] = ["PESERTA", "PIC_BIS", "PIC"];
+  const rawRolesParam = (searchParams.get("roles") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s): s is GuestRole => validRoles.includes(s as GuestRole));
+  const roles: GuestRole[] =
+    rawRolesParam.length > 0
+      ? Array.from(new Set(rawRolesParam))
+      : roleFilter !== "ALL"
+        ? [roleFilter]
+        : [];
+
   const allowedTags: GuestTagFilter[] = ["ALL", "PESERTA", "PANITIA"];
   const rawTag = searchParams.get("tagFilter") as GuestTagFilter | null;
   const tagFilter: GuestTagFilter =
     rawTag && allowedTags.includes(rawTag) ? rawTag : "ALL";
 
-  return { q, page, pageSize, sortBy, sortDir, filter, roleFilter, tagFilter };
+  const validTags: GuestTag[] = ["PESERTA", "PANITIA"];
+  const rawTagsParam = (searchParams.get("tags") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s): s is GuestTag => validTags.includes(s as GuestTag));
+  const tags: GuestTag[] =
+    rawTagsParam.length > 0
+      ? Array.from(new Set(rawTagsParam))
+      : tagFilter !== "ALL"
+        ? [tagFilter]
+        : [];
+
+  return { q, page, pageSize, sortBy, sortDir, filter, filters, roleFilter, roles, tagFilter, tags };
 }
 
 function buildScopeWhere(
@@ -101,63 +140,81 @@ function buildScopeWhere(
 
 function buildGuestWhere(
   eventId: string,
-  params: Pick<Required<GuestQueryParams>, "q" | "filter" | "roleFilter" | "tagFilter">,
+  params: Pick<
+    Required<GuestQueryParams>,
+    "q" | "filter" | "filters" | "roleFilter" | "roles" | "tagFilter" | "tags"
+  >,
   allowedDepartments?: string[],
 ): Prisma.GuestWhereInput {
   const andConditions: Prisma.GuestWhereInput[] = [buildScopeWhere(eventId, allowedDepartments)];
 
-  if (params.tagFilter !== "ALL") {
-    andConditions.push({ tag: params.tagFilter });
+  const activeTags = params.tags.length > 0 ? params.tags : params.tagFilter !== "ALL" ? [params.tagFilter] : [];
+  if (activeTags.length > 0) {
+    andConditions.push({ tag: { in: activeTags } });
   }
 
-  if (params.roleFilter !== "ALL") {
-    andConditions.push({ role: params.roleFilter });
+  const activeRoles = params.roles.length > 0 ? params.roles : params.roleFilter !== "ALL" ? [params.roleFilter] : [];
+  if (activeRoles.length > 0) {
+    andConditions.push({ role: { in: activeRoles } });
   }
 
-  switch (params.filter) {
-    case "HADIR":
-      andConditions.push({ rsvp: { is: { attendance: "HADIR" } } });
-      break;
-    case "TIDAK_HADIR":
-      andConditions.push({ rsvp: { is: { attendance: "TIDAK_HADIR" } } });
-      break;
-    case "DIWAKILKAN":
-      andConditions.push({ rsvp: { is: { attendance: "DIWAKILKAN" } } });
-      break;
-    case "MENUNGGU":
-      andConditions.push({
-        OR: [{ rsvp: null }, { rsvp: { is: { attendance: "MENUNGGU" } } }],
-      });
-      break;
-    case "CHECKED_IN":
-      andConditions.push({ checkIns: { some: { category: "ABSENSI" } } });
-      break;
-    case "SENT":
-      andConditions.push({ sentAt: { not: null } });
-      break;
-    case "NOT_SENT":
-      andConditions.push({ sentAt: null });
-      break;
-    case "OPENED":
-      andConditions.push({ firstOpenedAt: { not: null } });
-      break;
-    case "NOT_OPENED":
-      andConditions.push({ firstOpenedAt: null });
-      break;
-    case "MISSING_EMAIL":
-      andConditions.push({
-        AND: [
-          { OR: [{ emailKantor: null }, { emailKantor: "" }] },
-          { OR: [{ emailPribadi: null }, { emailPribadi: "" }] },
-        ],
-      });
-      break;
-    case "MISSING_WA":
-      andConditions.push({ OR: [{ phone: null }, { phone: "" }] });
-      break;
-    case "ALL":
-    default:
-      break;
+  const activeFilters =
+    params.filters.length > 0
+      ? params.filters
+      : params.filter !== "ALL"
+        ? [params.filter]
+        : [];
+
+  // RSVP statuses combined with OR if multiple selected
+  const rsvpOr: Prisma.GuestWhereInput[] = [];
+  for (const f of activeFilters) {
+    switch (f) {
+      case "HADIR":
+        rsvpOr.push({ rsvp: { is: { attendance: "HADIR" } } });
+        break;
+      case "TIDAK_HADIR":
+        rsvpOr.push({ rsvp: { is: { attendance: "TIDAK_HADIR" } } });
+        break;
+      case "DIWAKILKAN":
+        rsvpOr.push({ rsvp: { is: { attendance: "DIWAKILKAN" } } });
+        break;
+      case "MENUNGGU":
+        rsvpOr.push({
+          OR: [{ rsvp: null }, { rsvp: { is: { attendance: "MENUNGGU" } } }],
+        });
+        break;
+      case "CHECKED_IN":
+        andConditions.push({ checkIns: { some: { category: "ABSENSI" } } });
+        break;
+      case "SENT":
+        andConditions.push({ sentAt: { not: null } });
+        break;
+      case "NOT_SENT":
+        andConditions.push({ sentAt: null });
+        break;
+      case "OPENED":
+        andConditions.push({ firstOpenedAt: { not: null } });
+        break;
+      case "NOT_OPENED":
+        andConditions.push({ firstOpenedAt: null });
+        break;
+      case "MISSING_EMAIL":
+        andConditions.push({
+          AND: [
+            { OR: [{ emailKantor: null }, { emailKantor: "" }] },
+            { OR: [{ emailPribadi: null }, { emailPribadi: "" }] },
+          ],
+        });
+        break;
+      case "MISSING_WA":
+        andConditions.push({ OR: [{ phone: null }, { phone: "" }] });
+        break;
+      default:
+        break;
+    }
+  }
+  if (rsvpOr.length > 0) {
+    andConditions.push({ OR: rsvpOr });
   }
 
   if (params.q) {
@@ -382,7 +439,7 @@ export async function queryAllGuestsForExport(
   eventId: string,
   params: Pick<
     Required<GuestQueryParams>,
-    "q" | "filter" | "roleFilter" | "tagFilter" | "sortBy" | "sortDir"
+    "q" | "filter" | "filters" | "roleFilter" | "roles" | "tagFilter" | "tags" | "sortBy" | "sortDir"
   >,
   allowedDepartments?: string[],
 ): Promise<AdminGuest[]> {

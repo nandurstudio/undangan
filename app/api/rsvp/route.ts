@@ -47,6 +47,19 @@ export async function POST(request: Request) {
     const { token, attendance, guestCount, wish, delegateNik, guestName, guestDepartment } =
       parsed.data;
 
+    if (token === "preview") {
+      return NextResponse.json({
+        ok: true,
+        preview: true,
+        rsvp: {
+          attendance,
+          guestCount: attendance === "HADIR" ? Math.max(1, guestCount) : 0,
+          wish,
+          delegateNik: null,
+        },
+      });
+    }
+
     const guest = await prisma.guest.findUnique({
       where: { token },
       select: {

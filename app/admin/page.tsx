@@ -74,8 +74,11 @@ export default async function AdminPage() {
           sortBy: "name",
           sortDir: "asc",
           filter: "ALL",
+          filters: [],
           roleFilter: "ALL",
+          roles: [],
           tagFilter: "ALL",
+          tags: [],
         },
         allowedDepts,
       )

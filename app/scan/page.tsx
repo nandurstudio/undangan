@@ -24,7 +24,7 @@ export default async function ScanPage({ searchParams }: ScanPageProps) {
     prisma.event.findFirst({
       where: { isActive: true },
       orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, enabledQrCategories: true },
+      select: { id: true, title: true, eventDate: true, enabledQrCategories: true },
     }),
   ]);
 
@@ -36,9 +36,18 @@ export default async function ScanPage({ searchParams }: ScanPageProps) {
   const initialStats =
     session && activeEvent ? await getLiveStats(activeEvent.id) : null;
 
+  const eventYear = activeEvent
+    ? String(new Date(activeEvent.eventDate).getFullYear())
+    : "2026";
+  const resolvedEventTitle = activeEvent
+    ? activeEvent.title.includes(eventYear)
+      ? activeEvent.title
+      : `${activeEvent.title} ${eventYear}`
+    : "KNGREAT 2026";
+
   return (
     <ScannerClient
-      eventTitle={activeEvent ? `${activeEvent.title} 2026` : "KNGREAT 2026"}
+      eventTitle={resolvedEventTitle}
       initialAuthenticated={Boolean(session)}
       initialOperatorName={session?.operatorName ?? ""}
       initialToken={initialToken}

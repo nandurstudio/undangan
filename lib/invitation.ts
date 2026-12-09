@@ -1,6 +1,46 @@
 import { prisma } from "@/lib/prisma";
 
 export async function getInvitationByToken(token: string) {
+  if (token === "preview") {
+    const activeEvent = await prisma.event.findFirst({
+      where: { isActive: true },
+      orderBy: { createdAt: "desc" },
+      include: {
+        venues: { orderBy: { sortOrder: "asc" } },
+      },
+    });
+    if (!activeEvent) return null;
+    const now = new Date();
+    return {
+      id: "00000000-0000-0000-0000-000000000000",
+      eventId: activeEvent.id,
+      sessionId: null,
+      token: "preview",
+      nik: "PREVIEW-001",
+      name: "John Doe",
+      department: "GENERAL AFFAIR",
+      emailKantor: null,
+      emailPribadi: null,
+      phone: null,
+      accommodation: "Bus 1 — SHP Cikampek",
+      tag: "PESERTA" as const,
+      role: "PESERTA" as const,
+      invitedCount: 1,
+      sentAt: null,
+      sentVia: null,
+      sentCount: 0,
+      firstOpenedAt: null,
+      lastOpenedAt: null,
+      openCount: 0,
+      createdAt: now,
+      updatedAt: now,
+      event: activeEvent,
+      session: null,
+      rsvp: null,
+      checkIns: [],
+    };
+  }
+
   return prisma.guest.findUnique({
     where: { token },
     include: {
