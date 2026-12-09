@@ -650,12 +650,12 @@ export default function InvitationShell({
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-transparent via-black/10 to-black/60 pointer-events-none" />
 
           {/* Modal Container: Flex column fitting viewport height strictly without scrolling */}
-          <div className="relative z-10 flex h-full max-h-[98dvh] w-full max-w-7xl flex-col items-center justify-between text-center select-text px-4 pt-3 pb-6 sm:pb-8">
+          <div className="relative z-10 flex h-full max-h-[98dvh] w-full max-w-7xl flex-col items-center justify-between text-center select-text px-3 py-3 sm:px-6 sm:py-5">
 
-            {/* Top Section: Heading & Subtitle */}
-            <div className="flex flex-1 items-center justify-center shrink-0 z-20 cursor-text select-text py-2 px-2">
-              <div className="space-y-1.5">
-                <span className="block font-cinzel text-[clamp(1.65rem,6.8vw,4rem)] font-bold uppercase tracking-[0.12em] text-[#f6ecd4] drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] leading-tight">
+            {/* Top Section: Heading & Subtitle (shrink-0 agar selalu proporsional) */}
+            <div className="flex shrink-0 items-center justify-center z-20 cursor-text select-text py-1 px-2">
+              <div className="space-y-1">
+                <span className="block font-cinzel text-[clamp(1.45rem,min(6.2vw,6.8dvh),3.75rem)] font-bold uppercase tracking-[0.12em] text-[#f6ecd4] drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] leading-tight">
                   You Are Invited
                 </span>
                 <p className="font-sans text-[10px] sm:text-xs md:text-sm font-semibold uppercase tracking-[0.2em] sm:tracking-[0.28em] text-[#edd58c]/90 drop-shadow">
@@ -664,10 +664,15 @@ export default function InvitationShell({
               </div>
             </div>
 
-            {/* Center Ticket: 3D Perspective Card Container (Element Tertinggi z-30 saat drag/zoom) */}
-            <div className="relative z-30 shrink-0 w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl flex items-center justify-center my-auto py-1 sm:py-2 [perspective:1100px]">
-              {/* Floating ambient animation wrapper with realistic 3D floor shadow */}
-              <div className="w-full flex items-center justify-center relative">
+            {/* Center Ticket: Mengisi sisa ruang vertikal (flex-1 min-h-0) sehingga button bawah selalu terlihat */}
+            <div className="relative z-30 flex min-h-0 w-full max-w-4xl md:max-w-5xl lg:max-w-6xl xl:max-w-7xl flex-1 items-center justify-center py-2 [perspective:1100px]">
+              {/* Wrapper ukuran tiket mengikuti sisa tinggi layar secara proporsional */}
+              <div
+                style={{
+                  width: "min(100%, calc((100dvh - 210px) * 4000 / 1294))",
+                }}
+                className="relative flex items-center justify-center"
+              >
                 {/* Dynamic 3D Physical Floor Shadow (berada di belakang tiket dan bereaksi dinamis terhadap sudut tilt) */}
                 <div
                   aria-hidden="true"
@@ -699,7 +704,7 @@ export default function InvitationShell({
                       ? "transform 0.4s ease-out"
                       : "none",
                   }}
-                  className={`group relative aspect-[4000/1294] w-full max-h-[58dvh] md:max-h-[62dvh] lg:max-h-[66dvh] flex items-center justify-center will-change-transform touch-none select-none bg-transparent ${isDragging ? "cursor-grabbing" : "cursor-grab"
+                  className={`group relative aspect-[4000/1294] w-full flex items-center justify-center will-change-transform touch-none select-none bg-transparent ${isDragging ? "cursor-grabbing" : "cursor-grab"
                     }`}
                 >
                   {/* --- SISI KIRI TIKET (Left Torn Piece) --- */}
@@ -793,9 +798,9 @@ export default function InvitationShell({
               </div>
             </div>
 
-            {/* Bottom Actions Section: Di dasar (bottom) agar mudah dijangkau jempol saat mobile */}
-            <div className="flex flex-1 flex-col items-center justify-end shrink-0 z-20 w-full pt-2">
-              <div className="flex flex-col items-center w-full space-y-2">
+            {/* Bottom Actions Section: Selalu menempel di dasar layar tanpa terpotong */}
+            <div className="flex shrink-0 flex-col items-center justify-end z-20 w-full pt-1 pb-1">
+              <div className="flex flex-col items-center w-full space-y-1.5">
                 {/* Callout Notice: Tanpa frame, tulisan italic kecil, cursor text (bukan link) */}
                 <p className="cursor-text select-text font-sans text-[11px] sm:text-xs text-amber-200/90 italic tracking-wide drop-shadow-md">
                   * Wajib konfirmasi reservasi kehadiran
@@ -806,7 +811,7 @@ export default function InvitationShell({
                   type="button"
                   onClick={openInvitation}
                   disabled={!pageReady || isTorn}
-                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-3 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95 disabled:cursor-wait disabled:opacity-70"
+                  className="cursor-pointer group relative flex w-full max-w-[270px] sm:max-w-[300px] md:max-w-[340px] items-center justify-center gap-3 overflow-hidden rounded-full border border-amber-300/60 bg-gradient-to-r from-[#211b15]/95 via-[#4a3726]/95 to-[#211b15]/95 px-7 py-2.5 sm:py-3 md:py-3.5 text-xs sm:text-sm md:text-base font-semibold tracking-widest text-amber-100 shadow-[0_12px_35px_rgba(0,0,0,0.65),0_0_25px_rgba(198,154,47,0.35)] ring-1 ring-amber-400/20 backdrop-blur-md transition-all duration-300 hover:border-amber-300 hover:shadow-[0_15px_40px_rgba(198,154,47,0.5)] hover:scale-[1.02] active:scale-95 disabled:cursor-wait disabled:opacity-70"
                 >
                   {/* Shimmer light animation effect */}
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" />
