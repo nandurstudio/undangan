@@ -75,10 +75,12 @@ export default function RsvpForm({
   const visibleOptions = allowDelegation
     ? attendanceOptions
     : attendanceOptions.filter((opt) => opt.value !== "DIWAKILKAN");
-  const initialAttendance =
+  const initialAttendance: Attendance =
     !allowDelegation && initial?.attendance === "DIWAKILKAN"
-      ? "MENUNGGU"
-      : (initial?.attendance ?? "MENUNGGU");
+      ? "HADIR"
+      : initial?.attendance && initial.attendance !== "MENUNGGU"
+        ? initial.attendance
+        : "HADIR";
   const [prevInitial, setPrevInitial] = useState(initial);
   const [attendance, setAttendance] = useState<Attendance>(initialAttendance);
   const [guestCount, setGuestCount] = useState(
@@ -101,10 +103,12 @@ export default function RsvpForm({
 
   if (initial !== prevInitial) {
     setPrevInitial(initial);
-    const nextAttendance =
+    const nextAttendance: Attendance =
       !allowDelegation && initial?.attendance === "DIWAKILKAN"
-        ? "MENUNGGU"
-        : (initial?.attendance ?? "MENUNGGU");
+        ? "HADIR"
+        : initial?.attendance && initial.attendance !== "MENUNGGU"
+          ? initial.attendance
+          : "HADIR";
     setAttendance(nextAttendance);
     setGuestCount(
       invitedCount <= 1
@@ -122,15 +126,15 @@ export default function RsvpForm({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click / tap
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
+    function handlePointerOutside(event: PointerEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handlePointerOutside);
+    return () => document.removeEventListener("pointerdown", handlePointerOutside);
   }, []);
 
   const selectedOption = visibleOptions.find((opt) => opt.value === attendance);
@@ -280,15 +284,19 @@ export default function RsvpForm({
               </div>
             </button>
 
-            {/* Custom Dropdown Menu Floating Card */}
+            {/* Custom Dropdown Menu (inline flow agar tidak terpotong overflow/stacking context di iOS Safari) */}
             {isDropdownOpen && (
-              <div className="absolute top-full left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-2xl border border-[#c69a2f]/40 bg-white/98 shadow-[0_16px_40px_rgba(0,0,0,0.18)] backdrop-blur-md animate-fade-up">
+              <div
+                role="listbox"
+                className="relative z-20 mt-1.5 overflow-hidden rounded-2xl border border-[#c69a2f]/40 bg-white shadow-[0_12px_28px_rgba(0,0,0,0.14)]"
+              >
                 <div className="p-1.5 space-y-1">
                   {visibleOptions.map((opt) => {
                     const isSelected = attendance === opt.value;
                     return (
-                      <div
+                      <button
                         key={opt.value}
+                        type="button"
                         role="option"
                         aria-selected={isSelected}
                         onClick={() => {
@@ -298,7 +306,7 @@ export default function RsvpForm({
                             setClientErrors((prev) => ({ ...prev, attendance: "" }));
                           }
                         }}
-                        className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 transition-all cursor-pointer ${
+                        className={`w-full text-left flex items-center justify-between rounded-xl px-3.5 py-2.5 transition-all cursor-pointer ${
                           isSelected
                             ? "bg-gradient-to-r from-[#faf6ed] to-[#f4ebd0] border border-[#c69a2f]/40"
                             : "hover:bg-[#fbf9f4]"
@@ -325,11 +333,11 @@ export default function RsvpForm({
                         </div>
 
                         {isSelected && (
-                          <svg className="h-4 w-4 text-[#c69a2f]" fill="currentColor" viewBox="0 0 20 20">
+                          <svg className="h-4 w-4 shrink-0 text-[#c69a2f]" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

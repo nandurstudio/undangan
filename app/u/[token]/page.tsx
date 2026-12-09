@@ -505,14 +505,14 @@ export default async function InvitationPage({
             </div>
 
             {/* Paragraf Undangan & QR Lightbox */}
-            <div className="flex flex-col items-center w-full my-auto py-[1cqw]">
+            <div className="flex flex-col items-center w-full mt-[1.4cqw] mb-auto">
               <p className="leading-snug text-ink/90 font-serif text-[clamp(13px,3.7cqw,18px)] max-w-[94%]">
                 Dengan penuh rasa hormat &amp; sukacita, kami mengundang Anda untuk berkenan hadir pada agenda{" "}
                 <span className="font-bold text-[#917c52]">{event.title}</span>
                 {event.subtitle ? ` ${event.subtitle}` : ""}.
               </p>
 
-              <p className="mt-[1.5cqw] font-sans text-muted leading-snug text-[clamp(11px,3.2cqw,15px)]">
+              <p className="mt-[1.2cqw] font-sans italic text-muted/85 leading-snug text-[clamp(9.5px,2.5cqw,12px)]">
                 {absensiEnabled
                   ? absensiCheckIn
                     ? "QR Absensi Anda sudah diproses:"
