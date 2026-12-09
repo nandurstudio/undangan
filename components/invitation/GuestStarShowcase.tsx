@@ -198,6 +198,10 @@ export default function GuestStarShowcase({
           width={364}
           height={710}
           sizes="(max-width: 640px) 70vw, 340px"
+          style={{
+            maskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black 76%, transparent 100%)",
+          }}
           className={cn(
             "relative z-10 h-auto w-auto max-w-[220px] sm:max-w-[270px] md:max-w-[300px] max-h-[46dvh] sm:max-h-[54dvh] object-contain select-none transition-all duration-300 hover:scale-[1.03]",
             revealed

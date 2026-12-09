@@ -363,13 +363,13 @@ export default async function InvitationPage({
             <div className="animate-hero-pulse flex flex-col items-center w-full">
               {/* 1. Header Lockup Centered: Golden Grammy Emblem di atas + KNGREAT 2026 & HOST di tengah */}
               <div className="flex flex-col items-center text-center max-w-full">
-                <div className="relative h-24 w-24 sm:h-32 sm:w-32 md:h-36 md:w-36 shrink-0 drop-shadow-[0_6px_24px_rgba(198,154,47,0.5)]">
+                <div className="relative h-28 w-28 sm:h-36 sm:w-36 md:h-40 md:w-40 shrink-0 drop-shadow-[0_6px_24px_rgba(198,154,47,0.5)]">
                   <Image
                     src="/media/emblem.png"
                     alt="Grammy Gold Emblem"
                     fill
                     priority
-                    sizes="(max-width: 640px) 96px, 144px"
+                    sizes="(max-width: 640px) 112px, 160px"
                     className="object-contain"
                   />
                 </div>
@@ -409,8 +409,7 @@ export default async function InvitationPage({
                 variant="dark"
                 className="mt-6 sm:mt-8 w-full max-w-[340px] sm:max-w-fit mx-auto rounded-2xl border-[#c69a2f]/45 bg-gradient-to-b from-black/65 via-[#14110a]/80 to-[#0e0c07]/90 px-5 py-4 sm:px-8 sm:py-5 backdrop-blur-md shadow-[0_14px_40px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(237,213,140,0.16)]"
               >
-                {/* Inner hairline gold frame & center top/bottom diamond */}
-                <span aria-hidden="true" className="pointer-events-none absolute inset-1.5 rounded-xl border border-[#c69a2f]/20" />
+                {/* Center top/bottom diamond ornaments */}
                 <span aria-hidden="true" className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 border border-[#edd58c]/70 bg-[#14110a]" />
                 <span aria-hidden="true" className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 h-2 w-2 rotate-45 border border-[#edd58c]/70 bg-[#14110a]" />
 
@@ -979,7 +978,7 @@ export default async function InvitationPage({
               href="https://nandurstudio.com/invites/"
               target="_blank"
               rel="noopener noreferrer"
-              className="animate-nandur-teeter font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer drop-shadow-[0_2px_10px_rgba(237,213,140,0.35)]"
+              className="font-bold text-[#edd58c] underline-offset-4 hover:underline cursor-pointer drop-shadow-[0_2px_10px_rgba(237,213,140,0.35)]"
             >
               Nandur Studio Event
             </a>

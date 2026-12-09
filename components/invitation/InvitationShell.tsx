@@ -878,7 +878,7 @@ export default function InvitationShell({
 
       {opened && (
         <>
-          {/* Toggle Scroll Snap vs Smooth Scroll (Icon-only di atas Scroll-to-Top) */}
+          {/* Toggle Scroll Snap vs Smooth Scroll (di belakang Scroll-to-Top, muncul/sembunyi dari balik disc) */}
           <button
             type="button"
             onClick={() =>
@@ -888,21 +888,21 @@ export default function InvitationShell({
             title={`Mode scroll: ${scrollMode === "snap" ? "Snap per bagian (ketuk untuk Smooth)" : "Smooth bebas (ketuk untuk Snap)"}`}
             aria-hidden={!(opened && showScrollTop)}
             tabIndex={opened && showScrollTop ? 0 : -1}
-            className={`fixed bottom-[8.75rem] right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur transition-all duration-300 ease-out ${
+            className={`fixed bottom-[7.35rem] right-6 z-30 flex h-10 w-10 items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur transition-all duration-300 ease-out ${
               scrollMode === "snap"
-                ? "border-[#edd58c]/80 bg-[#c69a2f]/25 text-[#edd58c]"
-                : "border-[#c69a2f]/55 bg-[#181818]/90 text-[#edd58c]/90"
+                ? "border-[#edd58c]/80 bg-[#1e1a10]/95 text-[#edd58c]"
+                : "border-[#c69a2f]/55 bg-[#181818]/95 text-[#edd58c]/90"
             } ${
               opened && showScrollTop
-                ? "cursor-pointer opacity-100 translate-y-0 scale-100 hover:bg-[#c69a2f]/30 hover:scale-105 active:scale-95"
-                : "pointer-events-none opacity-0 translate-y-3 scale-90"
+                ? "cursor-pointer opacity-100 translate-y-0 scale-100 hover:bg-[#2a2314] hover:scale-105 active:scale-95"
+                : "pointer-events-none opacity-0 translate-y-24 scale-75"
             }`}
           >
             {scrollMode === "snap" ? (
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-5 w-5"
+                className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -916,7 +916,7 @@ export default function InvitationShell({
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="h-5 w-5"
+                className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -937,10 +937,10 @@ export default function InvitationShell({
             title="Kembali ke atas"
             aria-hidden={!(opened && showScrollTop)}
             tabIndex={opened && showScrollTop ? 0 : -1}
-            className={`fixed bottom-[5.25rem] right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[#c69a2f]/60 bg-[#181818]/90 text-[#edd58c] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur transition-all duration-300 ease-out ${
+            className={`fixed bottom-[5.25rem] right-6 z-[35] flex h-10 w-10 items-center justify-center rounded-full border border-[#c69a2f]/60 bg-[#181818]/95 text-[#edd58c] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur transition-all duration-300 ease-out ${
               opened && showScrollTop
                 ? "cursor-pointer opacity-100 translate-y-0 scale-100 hover:bg-[#c69a2f]/25 hover:scale-105 active:scale-95"
-                : "pointer-events-none opacity-0 translate-y-3 scale-90"
+                : "pointer-events-none opacity-0 translate-y-14 scale-75"
             }`}
           >
             <svg

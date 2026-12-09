@@ -81,6 +81,77 @@ export default function QrPassesPanel({
   const [activePass, setActivePass] = useState<QrPassItem | null>(null);
   const [activeIconCategory, setActiveIconCategory] = useState<CheckInCategoryType | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [iconModalStyle, setIconModalStyle] = useState<React.CSSProperties>({});
+  const [iconBackdropOpacity, setIconBackdropOpacity] = useState(0);
+  const iconTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const openIconLightbox = (category: CheckInCategoryType, triggerEl: HTMLButtonElement) => {
+    if (isAnimating) return;
+    iconTriggerRef.current = triggerEl;
+    const rect = triggerEl.getBoundingClientRect();
+    setIsAnimating(true);
+    setIconBackdropOpacity(0);
+    setIconModalStyle({
+      position: "fixed",
+      top: `${rect.top}px`,
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      borderRadius: "0.75rem",
+      opacity: 1,
+      transition: "none",
+    });
+    setActiveIconCategory(category);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const targetWidth = Math.min(vw * 0.84, 300);
+        const targetHeight = 290;
+        const targetLeft = (vw - targetWidth) / 2;
+        const targetTop = (vh - targetHeight) / 2;
+        setIconBackdropOpacity(1);
+        setIconModalStyle({
+          position: "fixed",
+          top: `${targetTop}px`,
+          left: `${targetLeft}px`,
+          width: `${targetWidth}px`,
+          height: `${targetHeight}px`,
+          borderRadius: "1.5rem",
+          opacity: 1,
+          transition: "all 0.45s cubic-bezier(0.16, 1, 0.3, 1)",
+        });
+        window.setTimeout(() => setIsAnimating(false), 450);
+      });
+    });
+  };
+
+  const closeIconLightbox = useCallback(() => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setIconBackdropOpacity(0);
+    if (iconTriggerRef.current) {
+      const rect = iconTriggerRef.current.getBoundingClientRect();
+      setIconModalStyle({
+        position: "fixed",
+        top: `${rect.top}px`,
+        left: `${rect.left}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        borderRadius: "0.75rem",
+        opacity: 0,
+        transition: "all 0.38s cubic-bezier(0.25, 1, 0.5, 1)",
+      });
+    } else {
+      setIconModalStyle((prev) => ({ ...prev, opacity: 0, transition: "all 0.3s ease" }));
+    }
+    window.setTimeout(() => {
+      setActiveIconCategory(null);
+      iconTriggerRef.current = null;
+      setIsAnimating(false);
+    }, 380);
+  }, [isAnimating]);
   const [modalStyle, setModalStyle] = useState<React.CSSProperties>({});
   const [backdropOpacity, setBackdropOpacity] = useState(0);
   const activeTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -166,13 +237,13 @@ export default function QrPassesPanel({
     if (!activePass && !activeIconCategory) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (activeIconCategory) setActiveIconCategory(null);
+        if (activeIconCategory) closeIconLightbox();
         else closePassLightbox();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activePass, activeIconCategory, closePassLightbox]);
+  }, [activePass, activeIconCategory, closeIconLightbox, closePassLightbox]);
 
   if (passes.length === 0) return null;
 
@@ -214,7 +285,7 @@ export default function QrPassesPanel({
                       <div className="flex items-center gap-2.5">
                         <button
                           type="button"
-                          onClick={() => setActiveIconCategory(pass.category)}
+                          onClick={(e) => openIconLightbox(pass.category, e.currentTarget)}
                           aria-label={`Perbesar ikon ${meta.label}`}
                           title="Ketuk untuk memperbesar ikon"
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c69a2f]/50 bg-[#c69a2f]/15 shadow-inner transition hover:scale-110 hover:border-[#edd58c] hover:bg-[#c69a2f]/25 active:scale-95 cursor-pointer"
@@ -373,36 +444,41 @@ export default function QrPassesPanel({
           document.body,
         )}
 
-      {/* Modal Lightbox Perbesar Ikon Voucher */}
+      {/* Modal Lightbox Perbesar Ikon Voucher (FLIP zoom-in/out dari posisi ikon) */}
       {activeIconCategory &&
         typeof document !== "undefined" &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
-            onClick={() => setActiveIconCategory(null)}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md animate-[fadeIn_0.2s_ease-out]"
+            onClick={closeIconLightbox}
+            style={{
+              opacity: iconBackdropOpacity,
+              transition: "opacity 0.38s ease",
+            }}
+            className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="flex w-full max-w-xs flex-col items-center rounded-3xl border-2 border-[#c69a2f]/80 bg-[#14161a] p-7 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
+              style={iconModalStyle}
+              className="flex flex-col items-center justify-center overflow-hidden border-2 border-[#c69a2f]/80 bg-[#14161a] p-6 text-center shadow-[0_24px_80px_rgba(0,0,0,0.9)]"
             >
-              <div className="flex h-28 w-28 items-center justify-center rounded-3xl border border-[#c69a2f]/55 bg-[#c69a2f]/15 shadow-[0_0_40px_rgba(237,213,140,0.2)]">
-                <CategoryIcon category={activeIconCategory} className="h-16 w-16 text-[#edd58c]" />
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl border border-[#c69a2f]/55 bg-[#c69a2f]/15 shadow-[0_0_40px_rgba(237,213,140,0.2)]">
+                <CategoryIcon category={activeIconCategory} className="h-14 w-14 text-[#edd58c]" />
               </div>
-              <span className="mt-4 inline-block rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]">
+              <span className="mt-3 inline-block rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#edd58c]">
                 {CATEGORY_META[activeIconCategory].isVoucher ? "Official E-Voucher" : "VIP Access Pass"}
               </span>
-              <h3 className="mt-2 font-cinzel text-lg font-bold text-white">
+              <h3 className="mt-2 font-cinzel text-base font-bold text-white">
                 {CATEGORY_META[activeIconCategory].label}
               </h3>
-              <p className="mt-1 text-xs text-white/65 font-serif italic">
+              <p className="mt-0.5 text-[11px] text-white/65 font-serif italic line-clamp-2">
                 {CATEGORY_META[activeIconCategory].voucherTitle}
               </p>
               <button
                 type="button"
-                onClick={() => setActiveIconCategory(null)}
-                className="mt-5 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2 text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer"
+                onClick={closeIconLightbox}
+                className="mt-4 w-full rounded-full bg-gradient-to-r from-[#c69a2f] via-[#edd58c] to-[#917c52] py-2 text-xs font-extrabold uppercase tracking-wider text-black cursor-pointer"
               >
                 Tutup
               </button>

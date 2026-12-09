@@ -324,11 +324,10 @@ export default function HostShowcase({
               className="pointer-events-none flex flex-col items-center justify-center"
             >
               <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[340px] w-[340px] sm:h-[460px] sm:w-[460px] rounded-full bg-[radial-gradient(circle,_rgba(237,213,140,0.45)_0%,_rgba(198,154,47,0.18)_45%,_transparent_72%)] blur-2xl" />
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={activeHost.src}
                 alt={activeHost.alt}
-                width={640}
-                height={1500}
                 className="relative z-10 h-full w-full object-contain drop-shadow-[0_0_40px_rgba(237,213,140,0.5)]"
               />
               <p
