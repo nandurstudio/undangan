@@ -375,7 +375,9 @@ export default async function InvitationPage({
                 </div>
 
                 <span className="mt-3 font-cinzel text-[clamp(1.75rem,7.2vw,3.75rem)] font-black tracking-wider whitespace-nowrap bg-gradient-to-r from-[#fff6d6] via-[#edd58c] to-[#c69a2f] bg-clip-text text-transparent leading-none drop-shadow-[0_4px_18px_rgba(198,154,47,0.4)]">
-                  {event.title} {eventYear}
+                  {event.title.includes(String(eventYear))
+                    ? event.title
+                    : `${event.title} ${eventYear}`}
                 </span>
                 <span className="mt-2 font-sans text-[11px] sm:text-sm md:text-base font-bold uppercase tracking-[0.24em] text-[#f6ecd4]/95 leading-tight">
                   {event.hostNames}
