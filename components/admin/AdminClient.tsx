@@ -301,6 +301,26 @@ export default function AdminClient({
           setGuests(data.guests);
           setPagination(data.pagination);
           setSummary(data.summary);
+          if (data.event) {
+            setEventForm((prev) =>
+              prev.title === "" && prev.venue === ""
+                ? {
+                    title: data.event.title ?? "",
+                    subtitle: data.event.subtitle ?? "",
+                    hostNames: data.event.hostNames ?? "",
+                    eventDateLocal: data.event.eventDate
+                      ? toJakartaDatetimeLocal(data.event.eventDate)
+                      : "",
+                    venue: data.event.venue ?? "",
+                    address: data.event.address ?? "",
+                    scannerPin: data.event.scannerPin ?? "2026",
+                    enabledQrCategories:
+                      data.event.enabledQrCategories ?? [...CHECKIN_CATEGORIES],
+                    quote: data.event.quote ?? "",
+                  }
+                : prev,
+            );
+          }
           setLastUpdatedLabel(
             new Intl.DateTimeFormat("id-ID", {
               hour: "2-digit",
