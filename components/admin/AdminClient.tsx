@@ -74,6 +74,7 @@ import {
 import {
   buildTeamsInvitationText,
   buildWaInvitationText,
+  normalizeWaPhone,
 } from "@/lib/wa-invitation-template";
 
 function toJakartaDatetimeLocal(iso: string) {
@@ -1274,12 +1275,33 @@ export default function AdminClient({
                               <span className="truncate">{g.emailPribadi}</span>
                             </span>
                           )}
-                          {g.phone && (
-                            <span className="inline-flex items-center gap-1 text-emerald-300">
-                              <Phone className="h-3 w-3 shrink-0" />
-                              {g.phone}
-                            </span>
-                          )}
+                          {g.phone && (() => {
+                            const waDigits = normalizeWaPhone(g.phone);
+                            const origin =
+                              typeof window !== "undefined" ? window.location.origin : "https://kngreat.com";
+                            const waHref = waDigits
+                              ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                                  buildWaInvitationText(g, initialEvent, origin),
+                                )}`
+                              : null;
+                            return waHref ? (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="Kirim undangan via WhatsApp"
+                                className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+                              >
+                                <Phone className="h-3 w-3 shrink-0" />
+                                <span>{g.phone}</span>
+                              </a>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-emerald-300">
+                                <Phone className="h-3 w-3 shrink-0" />
+                                {g.phone}
+                              </span>
+                            );
+                          })()}
                           {g.accommodation && (
                             <span className="inline-flex max-w-full items-center gap-1 truncate text-white/65">
                               <Bus className="h-3 w-3 shrink-0 text-amber-300/80" />
@@ -1488,12 +1510,35 @@ export default function AdminClient({
                                     <span className="truncate">{g.emailPribadi}</span>
                                   </div>
                                 )}
-                                {g.phone && (
-                                  <div className="flex items-center gap-1 text-emerald-300/90">
-                                    <Phone className="h-2.5 w-2.5 shrink-0" />
-                                    <span className="truncate">{g.phone}</span>
-                                  </div>
-                                )}
+                                {g.phone && (() => {
+                                  const waDigits = normalizeWaPhone(g.phone);
+                                  const origin =
+                                    typeof window !== "undefined"
+                                      ? window.location.origin
+                                      : "https://kngreat.com";
+                                  const waHref = waDigits
+                                    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                                        buildWaInvitationText(g, initialEvent, origin),
+                                      )}`
+                                    : null;
+                                  return waHref ? (
+                                    <a
+                                      href={waHref}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      title="Kirim undangan via WhatsApp"
+                                      className="flex items-center gap-1 text-emerald-300/90 hover:text-emerald-200 hover:underline"
+                                    >
+                                      <Phone className="h-2.5 w-2.5 shrink-0" />
+                                      <span className="truncate">{g.phone}</span>
+                                    </a>
+                                  ) : (
+                                    <div className="flex items-center gap-1 text-emerald-300/90">
+                                      <Phone className="h-2.5 w-2.5 shrink-0" />
+                                      <span className="truncate">{g.phone}</span>
+                                    </div>
+                                  );
+                                })()}
                                 {!g.emailKantor && !g.emailPribadi && !g.phone && (
                                   <span className="text-rose-300/75">Kontak kosong</span>
                                 )}
