@@ -172,7 +172,8 @@ jobs:
               set +a
               if [ -n "\${DATABASE_URL:-}" ] && command -v pg_dump >/dev/null 2>&1; then
                 echo "Backing up and verifying database..."
-                pg_dump --dbname="\$DATABASE_URL" --format=custom --no-owner --no-acl --file="\$BACKUP_DIR/database.dump"
+                PG_DATABASE_URL=\$(printf '%s' "\$DATABASE_URL" | sed 's/[?].*$//')
+                pg_dump --dbname="\$PG_DATABASE_URL" --format=custom --no-owner --no-acl --file="\$BACKUP_DIR/database.dump"
                 test -s "\$BACKUP_DIR/database.dump"
                 chmod 600 "\$BACKUP_DIR/database.dump"
                 if command -v pg_restore >/dev/null 2>&1; then
