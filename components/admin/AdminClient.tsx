@@ -37,6 +37,7 @@ import {
   Shield,
   Sparkles,
   Trash2,
+  Trophy,
   UserCheck,
   UserPlus,
   Users,
@@ -927,6 +928,13 @@ export default function AdminClient({
             >
               <MonitorPlay className="h-3 w-3 text-sky-300" />
               Live Display
+            </a>
+            <a
+              href="/admin/doorprize"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-white/75 hover:border-amber-300/40 hover:text-amber-200"
+            >
+              <Trophy className="h-3 w-3 text-amber-300" />
+              Doorprize
             </a>
           </div>
         </header>
