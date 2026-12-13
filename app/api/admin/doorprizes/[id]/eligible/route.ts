@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { DOORPRIZE_MANAGEMENT_EXCLUSION } from "@/lib/doorprize-exclusions";
 
 export async function GET(
   request: Request,
@@ -32,6 +33,7 @@ export async function GET(
     where: {
       eventId: doorprize.eventId,
       doorprizeWinner: null,
+      ...DOORPRIZE_MANAGEMENT_EXCLUSION,
       ...(eligibleMode === "CHECKED_IN"
         ? { checkIns: { some: { category: "ABSENSI" } } }
         : {}),

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getAdminSessionFromCookies } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { DOORPRIZE_MANAGEMENT_EXCLUSION } from "@/lib/doorprize-exclusions";
 
 const drawSchema = z.object({
   eligibleMode: z.enum(["ALL", "CHECKED_IN", "RSVP_HADIR"]).default("ALL"),
@@ -51,6 +52,7 @@ export async function POST(
         where: {
           eventId: doorprize.eventId,
           doorprizeWinner: null,
+          ...DOORPRIZE_MANAGEMENT_EXCLUSION,
           ...(eligibleMode === "CHECKED_IN"
             ? { checkIns: { some: { category: "ABSENSI" } } }
             : {}),

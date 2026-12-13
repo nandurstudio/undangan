@@ -991,6 +991,12 @@ export default async function InvitationPage({
 
         {/* Footer */}
         <footer className="snap-footer relative z-10 px-4 py-12 text-center border-t border-[#c69a2f]/20 bg-black/70 backdrop-blur-md">
+          <a
+            href="/doorprize"
+            className="mb-5 inline-flex items-center rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/10 px-4 py-2 text-xs font-bold text-[#edd58c] transition hover:border-[#edd58c]/70 hover:bg-[#c69a2f]/20"
+          >
+            Cek Pemenang Doorprize
+          </a>
           <p className="text-xs text-white/60 font-serif">
             &copy; {new Date().getFullYear()} Nandur Studio. All rights
             reserved.
