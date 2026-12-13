@@ -68,7 +68,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : "Gagal memuat saran.",
+        error: "Gagal memuat saran doorprize.",
       },
       { status: 500 },
     );
