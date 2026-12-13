@@ -24,6 +24,7 @@ import {
   buildTeamsInvitationText,
   buildWaInvitationText,
   normalizeWaPhone,
+  PUBLIC_APP_URL,
 } from "@/lib/wa-invitation-template";
 
 type GuestDetailModalProps = {
@@ -96,9 +97,8 @@ export default function GuestDetailModal({
   const tagInfo = TAG_META[guest.tag];
   const roleInfo = ROLE_META[guest.role];
   const rsvpInfo = rsvpBadge[guest.attendance];
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://kngreat.com";
-  const waText = buildWaInvitationText(guest, event, origin);
-  const teamsText = buildTeamsInvitationText(guest, event, origin);
+  const waText = buildWaInvitationText(guest, event, PUBLIC_APP_URL);
+  const teamsText = buildTeamsInvitationText(guest, event, PUBLIC_APP_URL);
   const waDigits = normalizeWaPhone(guest.phone);
   const waHref = waDigits
     ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`

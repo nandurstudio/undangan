@@ -38,6 +38,7 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  Unlock,
   UserCheck,
   UserPlus,
   Users,
@@ -76,6 +77,7 @@ import {
   buildTeamsInvitationText,
   buildWaInvitationText,
   normalizeWaPhone,
+  PUBLIC_APP_URL,
 } from "@/lib/wa-invitation-template";
 
 function toJakartaDatetimeLocal(iso: string) {
@@ -190,6 +192,10 @@ export default function AdminClient({
   const [authLoading, setAuthLoading] = useState(false);
 
   const [tab, setTab] = useState<"guests" | "settings" | "access">("guests");
+  const [scanUnlockConfirmOpen, setScanUnlockConfirmOpen] = useState(false);
+  const [scanUnlocking, setScanUnlocking] = useState(false);
+  const [scannerPinDisplay, setScannerPinDisplay] = useState(initialEvent?.scannerPin ?? "");
+  const scannerPinFromDbRef = useRef(initialEvent?.scannerPin ?? "");
   const [guests, setGuests] = useState<AdminGuest[]>(initialGuests);
   const [pagination, setPagination] = useState<GuestPagination>(initialPagination);
   const [summary, setSummary] = useState<GuestSummary>(initialSummary);
@@ -251,7 +257,7 @@ export default function AdminClient({
       : "",
     venue: initialEvent?.venue ?? "",
     address: initialEvent?.address ?? "",
-    scannerPin: initialEvent?.scannerPin ?? "2026",
+    scannerPin: initialEvent?.scannerPin ?? "",
     enabledQrCategories: initialEvent?.enabledQrCategories ?? [...CHECKIN_CATEGORIES],
     quote: initialEvent?.quote ?? "",
   }));
@@ -261,6 +267,45 @@ export default function AdminClient({
     setToast({ text, type });
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  function applyEventSettingsFromDatabase(event: AdminEvent) {
+    const scannerPin = event.scannerPin ?? "";
+    scannerPinFromDbRef.current = scannerPin;
+    setScannerPinDisplay(scannerPin);
+    setEventForm({
+      title: event.title ?? "",
+      subtitle: event.subtitle ?? "",
+      hostNames: event.hostNames ?? "",
+      eventDateLocal: event.eventDate
+        ? toJakartaDatetimeLocal(event.eventDate)
+        : "",
+      venue: event.venue ?? "",
+      address: event.address ?? "",
+      scannerPin,
+      enabledQrCategories: event.enabledQrCategories ?? [...CHECKIN_CATEGORIES],
+      quote: event.quote ?? "",
+    });
+  }
+
+  const refreshScannerPinFromDatabase = useCallback(async () => {
+    const res = await fetch("/api/admin/event", { cache: "no-store" });
+    if (res.status === 401) {
+      setAuthenticated(false);
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error ?? "Gagal memuat PIN scanner dari database.");
+    }
+
+    const scannerPin = data.event.scannerPin ?? "";
+    const previousPin = scannerPinFromDbRef.current;
+    scannerPinFromDbRef.current = scannerPin;
+    setScannerPinDisplay(scannerPin);
+    setEventForm((prev) =>
+      prev.scannerPin === previousPin ? { ...prev, scannerPin } : prev,
+    );
   }, []);
 
   // Debounce search-on-type
@@ -303,26 +348,6 @@ export default function AdminClient({
           setGuests(data.guests);
           setPagination(data.pagination);
           setSummary(data.summary);
-          if (data.event) {
-            setEventForm((prev) =>
-              prev.title === "" && prev.venue === ""
-                ? {
-                    title: data.event.title ?? "",
-                    subtitle: data.event.subtitle ?? "",
-                    hostNames: data.event.hostNames ?? "",
-                    eventDateLocal: data.event.eventDate
-                      ? toJakartaDatetimeLocal(data.event.eventDate)
-                      : "",
-                    venue: data.event.venue ?? "",
-                    address: data.event.address ?? "",
-                    scannerPin: data.event.scannerPin ?? "2026",
-                    enabledQrCategories:
-                      data.event.enabledQrCategories ?? [...CHECKIN_CATEGORIES],
-                    quote: data.event.quote ?? "",
-                  }
-                : prev,
-            );
-          }
           setLastUpdatedLabel(
             new Intl.DateTimeFormat("id-ID", {
               hour: "2-digit",
@@ -363,6 +388,16 @@ export default function AdminClient({
     }, 10000);
     return () => clearInterval(id);
   }, [authenticated, liveEnabled, tab, formModalOpen, deleteTarget, fetchGuests]);
+
+  useEffect(() => {
+    if (!authenticated) return;
+    const id = setInterval(() => {
+      void refreshScannerPinFromDatabase().catch(() =>
+        notify("Gagal memuat ulang PIN scanner dari database.", "err"),
+      );
+    }, 30000);
+    return () => clearInterval(id);
+  }, [authenticated, refreshScannerPinFromDatabase, notify]);
 
   const exportUrl = useMemo(() => {
     const qs = new URLSearchParams({
@@ -516,6 +551,26 @@ export default function AdminClient({
     }
   }
 
+  async function confirmScanUnlock() {
+    setScanUnlocking(true);
+    try {
+      const res = await fetch("/api/admin/scan-lockout/reset", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        notify(data.error ?? "Gagal membuka blokir scanner.", "err");
+        return;
+      }
+      setScanUnlockConfirmOpen(false);
+      notify("Blokir PIN scanner untuk jaringan ini sudah dibuka.");
+    } catch {
+      notify("Gagal menghubungi server.", "err");
+    } finally {
+      setScanUnlocking(false);
+    }
+  }
+
   async function handleCheckInAction(
     id: string,
     action: "checkin" | "reset_checkin",
@@ -651,6 +706,13 @@ export default function AdminClient({
         setAuthError(data.error ?? "Passcode salah.");
         return;
       }
+      const eventRes = await fetch("/api/admin/event", { cache: "no-store" });
+      const eventData = await eventRes.json();
+      if (!eventRes.ok || !eventData.ok) {
+        setAuthError(eventData.error ?? "Gagal memuat pengaturan acara dari database.");
+        return;
+      }
+      applyEventSettingsFromDatabase(eventData.event);
       setPasscode("");
       setAuthenticated(true);
       router.refresh();
@@ -706,7 +768,10 @@ export default function AdminClient({
           eventDate: isoDate,
           venue: eventForm.venue,
           address: eventForm.address,
-          scannerPin: eventForm.scannerPin,
+          scannerPin:
+            eventForm.scannerPin !== scannerPinFromDbRef.current
+              ? eventForm.scannerPin
+              : undefined,
           enabledQrCategories: eventForm.enabledQrCategories,
           quote: eventForm.quote,
         }),
@@ -716,6 +781,7 @@ export default function AdminClient({
         notify(data.error ?? "Gagal menyimpan pengaturan.", "err");
         return;
       }
+      applyEventSettingsFromDatabase(data.event);
       notify("Pengaturan acara disimpan.");
       router.refresh();
     } catch {
@@ -817,7 +883,7 @@ export default function AdminClient({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/50">
-                  <span>PIN Scanner: {eventForm.scannerPin}</span>
+                  <span>PIN Scanner: {scannerPinDisplay}</span>
                   <span>•</span>
                   <button
                     type="button"
@@ -851,6 +917,14 @@ export default function AdminClient({
               </button>
               {isSuperAdmin && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => setScanUnlockConfirmOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                  >
+                    <Unlock className="h-3.5 w-3.5" />
+                    Buka Blokir Scanner
+                  </button>
                   <button
                     type="button"
                     onClick={() => setTab("settings")}
@@ -1285,11 +1359,9 @@ export default function AdminClient({
                           )}
                           {g.phone && (() => {
                             const waDigits = normalizeWaPhone(g.phone);
-                            const origin =
-                              typeof window !== "undefined" ? window.location.origin : "https://kngreat.com";
                             const waHref = waDigits
                               ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
-                                  buildWaInvitationText(g, initialEvent, origin),
+                                  buildWaInvitationText(g, initialEvent, PUBLIC_APP_URL),
                                 )}`
                               : null;
                             return waHref ? (
@@ -1520,13 +1592,9 @@ export default function AdminClient({
                                 )}
                                 {g.phone && (() => {
                                   const waDigits = normalizeWaPhone(g.phone);
-                                  const origin =
-                                    typeof window !== "undefined"
-                                      ? window.location.origin
-                                      : "https://kngreat.com";
                                   const waHref = waDigits
                                     ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
-                                        buildWaInvitationText(g, initialEvent, origin),
+                                        buildWaInvitationText(g, initialEvent, PUBLIC_APP_URL),
                                       )}`
                                     : null;
                                   return waHref ? (
@@ -2040,6 +2108,17 @@ export default function AdminClient({
         loading={deleting}
         onConfirm={confirmDeleteGuest}
         onCancel={() => !deleting && setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={scanUnlockConfirmOpen}
+        title="Buka Blokir PIN Scanner"
+        message="Reset batas percobaan PIN scanner untuk jaringan/IP Anda saat ini? Hanya percobaan yang sedang diblokir yang akan dibuka."
+        confirmLabel="Buka Blokir"
+        variant="primary"
+        loading={scanUnlocking}
+        onConfirm={confirmScanUnlock}
+        onCancel={() => !scanUnlocking && setScanUnlockConfirmOpen(false)}
       />
 
       {/* Centered Mobile-Friendly Export CSV Confirmation Modal */}

@@ -1,5 +1,8 @@
 import type { AdminEvent, AdminGuest } from "@/components/admin/types";
 
+export const PUBLIC_APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002";
+
 export function normalizeWaPhone(phone: string | null | undefined): string | null {
   const digits = String(phone ?? "").replace(/\D/g, "");
   if (!digits) return null;

@@ -148,8 +148,44 @@ jobs:
             echo "=========================================================="
 
             mkdir -p "$APP_DIR"
+            BACKUP_DIR="/var/backups/undangan/${{ needs.build.outputs.target_env }}/$(date -u +%Y%m%d-%H%M%S)"
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+
+            if [ -d "$APP_DIR" ] && [ -n "$(find "$APP_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+              echo "Backing up current release..."
+              tar --exclude='.next/cache' --exclude='node_modules' -czf "$BACKUP_DIR/release.tar.gz" -C "$(dirname "$APP_DIR")" "$(basename "$APP_DIR")"
+              test -s "$BACKUP_DIR/release.tar.gz"
+            else
+              echo "No existing release to back up."
+            fi
+
             if [ -f "$APP_DIR/.env" ]; then
+              cp "$APP_DIR/.env" "$BACKUP_DIR/.env"
+              chmod 600 "$BACKUP_DIR/.env"
               cp "$APP_DIR/.env" "$TMP_DIR/.env.bak"
+            fi
+
+            if [ -f "$APP_DIR/.env" ]; then
+              set -a
+              . "$APP_DIR/.env"
+              set +a
+              if [ -n "\${DATABASE_URL:-}" ] && command -v pg_dump >/dev/null 2>&1; then
+                echo "Backing up and verifying database..."
+                pg_dump --dbname="$DATABASE_URL" --format=custom --no-owner --no-acl --file="$BACKUP_DIR/database.dump"
+                test -s "$BACKUP_DIR/database.dump"
+                chmod 600 "$BACKUP_DIR/database.dump"
+                if command -v pg_restore >/dev/null 2>&1; then
+                  pg_restore --list "$BACKUP_DIR/database.dump" >/dev/null
+                fi
+                echo "Database backup verified."
+              else
+                echo "ERROR: Database backup could not be created: .env or pg_dump unavailable."
+                exit 1
+              fi
+            else
+              echo "ERROR: $APP_DIR/.env belum ada. Deployment dihentikan agar database tidak tersentuh tanpa konfigurasi."
+              exit 1
             fi
 
             tar -xzf "$TMP_DIR/undangan-release.tar.gz" -C "$APP_DIR"
@@ -167,7 +203,7 @@ jobs:
               set +a
               if [ -n "\${DATABASE_URL:-}" ]; then
                 echo "Running Prisma migrations..."
-                npx prisma migrate deploy || true
+                npx prisma migrate deploy
               fi
             else
               echo "WARNING: $APP_DIR/.env belum ada. Pastikan .env dibuat di server."
