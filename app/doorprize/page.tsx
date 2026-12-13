@@ -107,9 +107,7 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
   const orderBy =
     sort === "department"
       ? [{ department: dir }, { name: "asc" as const }]
-      : sort === "wonAt"
-        ? [{ doorprizeWinner: { wonAt: dir } }, { name: "asc" as const }]
-        : [{ name: dir }, { createdAt: "asc" as const }];
+      : [{ name: dir }, { createdAt: "asc" as const }];
 
   const total = await prisma.guest.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -123,14 +121,21 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
       id: true,
       name: true,
       department: true,
-      doorprizeWinner: {
+    },
+  });
+  const winners = guests.length
+    ? await prisma.doorprizeWinner.findMany({
+        where: { guestId: { in: guests.map((guest) => guest.id) } },
         select: {
+          guestId: true,
           wonAt: true,
           doorprize: { select: { description: true } },
         },
-      },
-    },
-  });
+      })
+    : [];
+  const winnerByGuestId = new Map(
+    winners.map((winner) => [winner.guestId, winner]),
+  );
   const startRow = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const endRow = Math.min(total, safePage * pageSize);
 
@@ -222,7 +227,7 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                   </thead>
                   <tbody className="divide-y divide-white/[0.07]">
                     {guests.map((guest, index) => {
-                      const winner = guest.doorprizeWinner;
+                      const winner = winnerByGuestId.get(guest.id);
                       return (
                         <tr key={guest.id} className="hover:bg-white/[0.03]">
                           <td className="px-3 py-3 text-center font-mono text-[10px] text-white/45">
@@ -266,7 +271,7 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
 
               <div className="divide-y divide-white/[0.07] md:hidden">
                 {guests.map((guest, index) => {
-                  const winner = guest.doorprizeWinner;
+                  const winner = winnerByGuestId.get(guest.id);
                   return (
                     <article key={guest.id} className="px-3 py-3">
                       <div className="flex items-start gap-3">

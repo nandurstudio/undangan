@@ -37,13 +37,20 @@ export async function GET(request: Request) {
       id: true,
       name: true,
       department: true,
-      doorprizeWinner: {
-        select: {
-          doorprize: { select: { description: true } },
-        },
-      },
     },
   });
+  const winners = guests.length
+    ? await prisma.doorprizeWinner.findMany({
+        where: { guestId: { in: guests.map((guest) => guest.id) } },
+        select: {
+          guestId: true,
+          doorprize: { select: { description: true } },
+        },
+      })
+    : [];
+  const winnerByGuestId = new Map(
+    winners.map((winner) => [winner.guestId, winner.doorprize.description]),
+  );
 
   return NextResponse.json({
     ok: true,
@@ -51,8 +58,8 @@ export async function GET(request: Request) {
       id: guest.id,
       name: guest.name,
       department: guest.department,
-      isWinner: Boolean(guest.doorprizeWinner),
-      prize: guest.doorprizeWinner?.doorprize.description ?? null,
+      isWinner: winnerByGuestId.has(guest.id),
+      prize: winnerByGuestId.get(guest.id) ?? null,
     })),
   });
 }
