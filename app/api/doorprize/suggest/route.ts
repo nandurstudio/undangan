@@ -24,15 +24,11 @@ export async function GET(request: Request) {
   const guests = await prisma.guest.findMany({
     where: {
       eventId: event.id,
-      AND: [
-        DOORPRIZE_MANAGEMENT_EXCLUSION,
-        {
-          OR: [
+      ...DOORPRIZE_MANAGEMENT_EXCLUSION,
+      OR: [
         { name: { contains: q, mode: "insensitive" } },
         { nik: { contains: q, mode: "insensitive" } },
         { department: { contains: q, mode: "insensitive" } },
-          ],
-        },
       ],
     },
     orderBy: { name: "asc" },

@@ -95,15 +95,11 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
   const where = q
     ? {
         eventId: event.id,
-        AND: [
-          DOORPRIZE_MANAGEMENT_EXCLUSION,
-          {
-            OR: [
-              { name: { contains: q, mode: "insensitive" as const } },
-              { nik: { contains: q, mode: "insensitive" as const } },
-              { department: { contains: q, mode: "insensitive" as const } },
-            ],
-          },
+        ...DOORPRIZE_MANAGEMENT_EXCLUSION,
+        OR: [
+          { name: { contains: q, mode: "insensitive" as const } },
+          { nik: { contains: q, mode: "insensitive" as const } },
+          { department: { contains: q, mode: "insensitive" as const } },
         ],
       }
     : { eventId: event.id, ...DOORPRIZE_MANAGEMENT_EXCLUSION };

@@ -68,5 +68,5 @@ export const DOORPRIZE_MANAGEMENT_NIKS = [
 ] ;
 
 export const DOORPRIZE_MANAGEMENT_EXCLUSION = {
-  OR: [{ nik: null }, { nik: { notIn: [...DOORPRIZE_MANAGEMENT_NIKS] } }],
+  nik: { notIn: [...DOORPRIZE_MANAGEMENT_NIKS] },
 };
