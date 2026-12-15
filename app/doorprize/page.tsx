@@ -24,7 +24,7 @@ type DoorprizePageProps = {
 };
 
 const PAGE_SIZES = [10, 20, 50] as const;
-type SortKey = "name" | "department" | "wonAt";
+type SortKey = "name" | "department" | "status" | "hadiah" | "wonAt";
 type SortDir = "asc" | "desc";
 
 function firstParam(value?: string | string[]) {
@@ -112,7 +112,13 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
   const orderBy =
     sort === "department"
       ? [{ department: dir }, { name: "asc" as const }]
-      : [{ name: dir }, { createdAt: "asc" as const }];
+      : sort === "status"
+        ? [{ doorprizeWinner: { claimedAt: dir } }, { name: "asc" as const }]
+        : sort === "hadiah"
+          ? [{ doorprizeWinner: { doorprize: { description: dir } } }, { name: "asc" as const }]
+          : sort === "wonAt"
+            ? [{ doorprizeWinner: { wonAt: dir } }, { name: "asc" as const }]
+            : [{ name: dir }, { createdAt: "asc" as const }];
 
   const total = await prisma.guest.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -220,8 +226,22 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                           Departemen {sortIcon(sort === "department", dir)}
                         </Link>
                       </th>
-                      <th className="w-[18%] px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Hadiah</th>
+                      <th className="w-[18%] px-3 py-3">
+                        <Link
+                          href={buildHref(q, 1, pageSize, "status", toggleDir("status"))}
+                          className="inline-flex items-center gap-1 hover:text-white"
+                        >
+                          Status {sortIcon(sort === "status", dir)}
+                        </Link>
+                      </th>
+                      <th className="px-3 py-3">
+                        <Link
+                          href={buildHref(q, 1, pageSize, "hadiah", toggleDir("hadiah"))}
+                          className="inline-flex items-center gap-1 hover:text-white"
+                        >
+                          Hadiah {sortIcon(sort === "hadiah", dir)}
+                        </Link>
+                      </th>
                       <th className="w-[150px] px-3 py-3">
                         <Link
                           href={buildHref(q, 1, pageSize, "wonAt", toggleDir("wonAt"))}
