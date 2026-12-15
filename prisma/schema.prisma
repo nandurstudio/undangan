@@ -251,6 +251,8 @@ model DoorprizeWinner {
   guestId     String    @unique @map("guest_id") @db.Uuid
   guest       Guest     @relation(fields: [guestId], references: [id], onDelete: Cascade)
   wonAt       DateTime  @default(now()) @map("won_at")
+  claimedAt   DateTime? @map("claimed_at")
+  claimedBy   String?   @map("claimed_by")
 
   @@index([doorprizeId])
   @@map("doorprize_winners")

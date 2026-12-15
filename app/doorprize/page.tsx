@@ -95,6 +95,7 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
   const where = q
     ? {
         eventId: event.id,
+        doorprizeWinner: { isNot: null },
         ...DOORPRIZE_MANAGEMENT_EXCLUSION,
         OR: [
           { name: { contains: q, mode: "insensitive" as const } },
@@ -102,7 +103,11 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
           { department: { contains: q, mode: "insensitive" as const } },
         ],
       }
-    : { eventId: event.id, ...DOORPRIZE_MANAGEMENT_EXCLUSION };
+    : {
+        eventId: event.id,
+        doorprizeWinner: { isNot: null },
+        ...DOORPRIZE_MANAGEMENT_EXCLUSION,
+      };
 
   const orderBy =
     sort === "department"
@@ -129,6 +134,8 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
         select: {
           guestId: true,
           wonAt: true,
+          claimedAt: true,
+          claimedBy: true,
           doorprize: { select: { description: true } },
         },
       })
@@ -244,13 +251,13 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                             </span>
                           </td>
                           <td className="px-3 py-3">
-                            {winner ? (
+                            {winner?.claimedAt ? (
                               <span className="inline-flex rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300">
-                                Menang
+                                Sudah Diambil
                               </span>
                             ) : (
-                              <span className="inline-flex rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] font-semibold text-white/45">
-                                Belum menang
+                              <span className="inline-flex rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[10px] font-semibold text-amber-200/80">
+                                Belum Diambil
                               </span>
                             )}
                           </td>
@@ -260,7 +267,11 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                             </span>
                           </td>
                           <td className="px-3 py-3 text-[10px] text-white/55">
-                            {winner ? formatWonAt(winner.wonAt) : "—"}
+                            {winner?.claimedAt
+                              ? `${formatWonAt(winner.claimedAt)}${winner.claimedBy ? ` · ${winner.claimedBy}` : ""}`
+                              : winner
+                                ? `Diundi: ${formatWonAt(winner.wonAt)}`
+                                : "—"}
                           </td>
                         </tr>
                       );
@@ -281,13 +292,13 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
                             <h2 className="min-w-0 truncate text-sm font-semibold text-white">{guest.name}</h2>
-                            {winner ? (
+                            {winner?.claimedAt ? (
                               <span className="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-[9px] font-bold text-emerald-300">
-                                Menang
+                                Sudah Diambil
                               </span>
                             ) : (
-                              <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[9px] font-semibold text-white/45">
-                                Belum
+                              <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[9px] font-semibold text-amber-200/80">
+                                Belum Diambil
                               </span>
                             )}
                           </div>
@@ -297,7 +308,11 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                           {winner && (
                             <div className="mt-2 rounded-xl border border-[#c69a2f]/25 bg-[#c69a2f]/[0.07] px-3 py-2">
                               <p className="text-xs font-bold text-[#edd58c]">{winner.doorprize.description}</p>
-                              <p className="mt-0.5 text-[10px] text-white/45">{formatWonAt(winner.wonAt)}</p>
+                              <p className="mt-0.5 text-[10px] text-white/45">
+                                {winner.claimedAt
+                                  ? `Diambil: ${formatWonAt(winner.claimedAt)}${winner.claimedBy ? ` · ${winner.claimedBy}` : ""}`
+                                  : `Diundi: ${formatWonAt(winner.wonAt)}`}
+                              </p>
                             </div>
                           )}
                         </div>

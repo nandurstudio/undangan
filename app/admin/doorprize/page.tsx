@@ -35,6 +35,8 @@ interface WinnerGuest {
 interface DoorprizeWinner {
   id: string;
   wonAt: string;
+  claimedAt: string | null;
+  claimedBy: string | null;
   doorprize: { description: string };
   guest: WinnerGuest;
 }
@@ -755,6 +757,7 @@ export default function AdminDoorprizePage() {
                               <th className="py-2.5 pr-3">NAMA</th>
                               <th className="py-2.5 pr-3">Department</th>
                               <th className="py-2.5 pr-3">Hadiah</th>
+                              <th className="py-2.5 pr-3">Status Ambil</th>
                               <th className="py-2.5 text-right">Aksi</th>
                             </tr>
                           </thead>
@@ -777,6 +780,43 @@ export default function AdminDoorprizePage() {
                                   </td>
                                   <td className="py-2.5 pr-3 text-white/70">
                                     {w.doorprize.description}
+                                  </td>
+                                  <td className="py-2.5 pr-3">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const nextClaimed = !w.claimedAt;
+                                        const res = await fetch(
+                                          `/api/admin/doorprizes/${selected.id}/winners/${w.id}`,
+                                          {
+                                            method: "PATCH",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ claimed: nextClaimed }),
+                                          },
+                                        );
+                                        if (res.ok) {
+                                          await fetchWinners(selected.id, winnersPage, debouncedSearch);
+                                        }
+                                      }}
+                                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                                        w.claimedAt
+                                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30"
+                                          : "bg-white/[0.06] text-white/60 border border-white/15 hover:border-amber-400/50 hover:text-amber-200"
+                                      }`}
+                                    >
+                                      {w.claimedAt ? "✓ Sudah Diambil" : "Belum Diambil"}
+                                    </button>
+                                    {w.claimedAt && (
+                                      <p className="mt-1 text-[10px] text-white/50">
+                                        {new Date(w.claimedAt).toLocaleString("id-ID", {
+                                          day: "2-digit",
+                                          month: "short",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })}{" "}
+                                        · {w.claimedBy ?? "Admin"}
+                                      </p>
+                                    )}
                                   </td>
                                   <td className="py-2.5 text-right">
                                     <button
