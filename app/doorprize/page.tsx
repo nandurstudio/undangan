@@ -72,7 +72,10 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
     : 20;
   const sortCandidate = firstParam(sp.sort);
   const sort: SortKey =
-    sortCandidate === "department" || sortCandidate === "wonAt"
+    sortCandidate === "department" ||
+    sortCandidate === "status" ||
+    sortCandidate === "hadiah" ||
+    sortCandidate === "wonAt"
       ? sortCandidate
       : "name";
   const dir: SortDir = firstParam(sp.dir) === "desc" ? "desc" : "asc";
