@@ -541,28 +541,30 @@ export default function AdminDoorprizePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-white">
+    <div className="min-h-screen overflow-x-hidden bg-[#070b14] text-white">
       <header className="border-b border-white/10 bg-[#0b1020]/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/80 hover:border-amber-300/40 hover:text-amber-200"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-white/80 hover:border-amber-300/40 hover:text-amber-200 sm:gap-1.5 sm:px-3 sm:text-xs"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Admin
             </Link>
-            <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-amber-300" />
-              <div>
-                <h1 className="text-base font-semibold tracking-tight text-white sm:text-lg">
+            <div className="flex min-w-0 items-center gap-2">
+              <Trophy className="h-4 w-4 shrink-0 text-amber-300 sm:h-5 sm:w-5" />
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-semibold tracking-tight text-white sm:text-lg">
                   Doorprize &amp; Undian
                 </h1>
-                <p className="text-[11px] text-white/50">KNGREAT 2026 — Awards Ceremony</p>
+                <p className="truncate text-[10px] text-white/50 sm:text-[11px]">
+                  {eventTitle}
+                </p>
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsLocked((v) => !v)}
@@ -571,7 +573,7 @@ export default function AdminDoorprizePage() {
                   ? "Event selesai: tombol Tambah, Hapus, & Reset terkunci. Klik untuk membuka."
                   : "Mode edit terbuka. Klik untuk mengunci kembali."
               }
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+              className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold whitespace-nowrap transition sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 isLocked
                   ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
                   : "border-red-400/40 bg-red-500/15 text-red-300 hover:bg-red-500/25"
@@ -583,10 +585,10 @@ export default function AdminDoorprizePage() {
             <button
               onClick={openAddModal}
               disabled={isLocked}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-400 px-2.5 text-[11px] font-semibold text-slate-950 whitespace-nowrap shadow-lg shadow-amber-500/20 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-xs"
             >
-              <Plus className="h-4 w-4" />
-              Tambah Hadiah
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              Tambah
             </button>
           </div>
         </div>
@@ -828,21 +830,21 @@ export default function AdminDoorprizePage() {
                       <Users className="h-4 w-4 text-amber-300" />
                       Daftar Pemenang ({winnersTotal})
                     </h3>
-                    <div className="flex items-center gap-2">
-                      <div className="relative">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
                         <input
                           type="text"
                           placeholder="Cari nama, NIK, dept..."
                           value={winnerSearch}
                           onChange={(e) => setWinnerSearch(e.target.value)}
-                          className="rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-3 text-xs text-white placeholder-white/40 focus:border-amber-400/60 focus:outline-none"
+                          className="w-full min-w-0 rounded-lg border border-white/10 bg-white/[0.04] py-1.5 pl-8 pr-3 text-xs text-white placeholder-white/40 focus:border-amber-400/60 focus:outline-none"
                         />
                       </div>
                       {winnersTotal > 0 && (
                         <button
                           onClick={handleExportCsv}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white/80 hover:border-amber-300/40 hover:text-amber-200"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white/80 whitespace-nowrap hover:border-amber-300/40 hover:text-amber-200"
                         >
                           <Download className="h-3.5 w-3.5" />
                           Export CSV
@@ -945,7 +947,7 @@ export default function AdminDoorprizePage() {
                                   </td>
                                   <td className="py-2.5 pr-3">
                                     <span
-                                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                         w.claimedAt
                                           ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-300"
                                           : "border border-white/15 bg-white/[0.06] text-white/60"
@@ -983,7 +985,7 @@ export default function AdminDoorprizePage() {
                                             await fetchWinners(selectedId, winnersPage, debouncedSearch);
                                           }
                                         }}
-                                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                                        className={`inline-flex h-7 items-center rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap transition ${
                                           w.claimedAt
                                             ? "border-white/15 bg-white/[0.04] text-white/65 hover:bg-white/10"
                                             : "border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
@@ -995,7 +997,7 @@ export default function AdminDoorprizePage() {
                                         disabled={isLocked}
                                         onClick={() => handleResetSingle(w)}
                                         title="Reset pemenang ini"
-                                        className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
+                                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 text-[11px] text-red-300 whitespace-nowrap hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
                                       >
                                         <RotateCcw className="h-3 w-3" />
                                         Reset
@@ -1100,7 +1102,7 @@ export default function AdminDoorprizePage() {
                       </div>
 
                       {/* Server-side Pagination Controls */}
-                      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-white/60">
+                      <div className="mt-4 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] font-normal text-white/45 sm:flex-row">
                         <span>
                           Halaman {winnersPage} dari {winnersTotalPages} ({winnersTotal} pemenang)
                         </span>

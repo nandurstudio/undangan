@@ -32,6 +32,13 @@ export default function DoorprizeSearch({
   const [pageSize, setPageSize] = useState(initialPageSize);
 
   useEffect(() => {
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [router]);
+
+  useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
       if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
         setOpen(false);
@@ -40,6 +47,13 @@ export default function DoorprizeSearch({
     document.addEventListener("mousedown", closeOnOutsideClick);
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [router]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -150,7 +164,7 @@ export default function DoorprizeSearch({
           id="doorprize-page-size"
           value={pageSize}
           onChange={(event) => changePageSize(Number(event.target.value))}
-          className="h-[42px] shrink-0 rounded-xl border border-white/15 bg-[#111318] px-3 text-sm text-white outline-none focus:border-[#c69a2f]/60"
+          className="h-[42px] shrink-0 rounded-xl border border-white/15 bg-[#111318] px-3 py-0 text-xs font-medium leading-none text-white outline-none focus:border-[#c69a2f]/60"
         >
           <option value={10}>10</option>
           <option value={20}>20</option>
