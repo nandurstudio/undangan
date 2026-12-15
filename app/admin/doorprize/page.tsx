@@ -861,7 +861,8 @@ export default function AdminDoorprizePage() {
                     </p>
                   ) : (
                     <>
-                      <div className="overflow-x-auto">
+                      {/* Desktop Table */}
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/50">
@@ -1006,6 +1007,96 @@ export default function AdminDoorprizePage() {
                             })}
                           </tbody>
                         </table>
+                      </div>
+
+                      {/* Mobile Card List */}
+                      <div className="divide-y divide-white/10 md:hidden">
+                        {winners.map((w, idx) => {
+                          const rowNumber = (winnersPage - 1) * winnersLimit + idx + 1;
+                          return (
+                            <div key={w.id} className="space-y-2 py-3.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-mono text-[11px] font-semibold text-amber-300">
+                                      #{rowNumber}
+                                    </span>
+                                    <span className="font-mono text-[11px] text-white/60">
+                                      {w.guest.nik ?? "-"}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 text-sm font-semibold text-white">
+                                    {w.guest.name}
+                                  </p>
+                                  <p className="text-xs text-white/60">
+                                    {w.guest.department ?? "-"}
+                                  </p>
+                                </div>
+                                <span
+                                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                                    w.claimedAt
+                                      ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-300"
+                                      : "border border-white/15 bg-white/[0.06] text-white/60"
+                                  }`}
+                                >
+                                  {w.claimedAt ? "✓ Sudah Diambil" : "Belum Diambil"}
+                                </span>
+                              </div>
+
+                              <p className="text-xs font-medium text-amber-200/90">
+                                {w.doorprize.description}
+                              </p>
+
+                              {w.claimedAt && (
+                                <p className="text-[11px] text-white/50">
+                                  Diambil:{" "}
+                                  {new Date(w.claimedAt).toLocaleString("id-ID", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}{" "}
+                                  · {w.claimedBy ?? "Admin"}
+                                </p>
+                              )}
+
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextClaimed = !w.claimedAt;
+                                    const res = await fetch(
+                                      `/api/admin/doorprizes/${w.doorprize.id}/winners/${w.id}`,
+                                      {
+                                        method: "PATCH",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ claimed: nextClaimed }),
+                                      },
+                                    );
+                                    if (res.ok && selectedId) {
+                                      await fetchWinners(selectedId, winnersPage, debouncedSearch);
+                                    }
+                                  }}
+                                  className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                                    w.claimedAt
+                                      ? "border-white/15 bg-white/[0.04] text-white/70 hover:bg-white/10"
+                                      : "border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                                  }`}
+                                >
+                                  {w.claimedAt ? "Batalkan" : "Tandai Diambil"}
+                                </button>
+                                <button
+                                  disabled={isLocked}
+                                  onClick={() => handleResetSingle(w)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" />
+                                  Reset
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
 
                       {/* Server-side Pagination Controls */}
