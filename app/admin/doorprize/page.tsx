@@ -943,30 +943,15 @@ export default function AdminDoorprizePage() {
                                     {w.doorprize.description}
                                   </td>
                                   <td className="py-2.5 pr-3">
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
-                                        const nextClaimed = !w.claimedAt;
-                                        const res = await fetch(
-                                          `/api/admin/doorprizes/${w.doorprize.id}/winners/${w.id}`,
-                                          {
-                                            method: "PATCH",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ claimed: nextClaimed }),
-                                          },
-                                        );
-                                        if (res.ok && selectedId) {
-                                          await fetchWinners(selectedId, winnersPage, debouncedSearch);
-                                        }
-                                      }}
-                                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                                    <span
+                                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                         w.claimedAt
-                                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30"
-                                          : "bg-white/[0.06] text-white/60 border border-white/15 hover:border-amber-400/50 hover:text-amber-200"
+                                          ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-300"
+                                          : "border border-white/15 bg-white/[0.06] text-white/60"
                                       }`}
                                     >
                                       {w.claimedAt ? "✓ Sudah Diambil" : "Belum Diambil"}
-                                    </button>
+                                    </span>
                                     {w.claimedAt && (
                                       <p className="mt-1 text-[10px] text-white/50">
                                         {new Date(w.claimedAt).toLocaleString("id-ID", {
@@ -980,15 +965,41 @@ export default function AdminDoorprizePage() {
                                     )}
                                   </td>
                                   <td className="py-2.5 text-right">
-                                    <button
-                                      disabled={isLocked}
-                                      onClick={() => handleResetSingle(w)}
-                                      title="Reset pemenang ini"
-                                      className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
-                                    >
-                                      <RotateCcw className="h-3 w-3" />
-                                      Reset
-                                    </button>
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const nextClaimed = !w.claimedAt;
+                                          const res = await fetch(
+                                            `/api/admin/doorprizes/${w.doorprize.id}/winners/${w.id}`,
+                                            {
+                                              method: "PATCH",
+                                              headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({ claimed: nextClaimed }),
+                                            },
+                                          );
+                                          if (res.ok && selectedId) {
+                                            await fetchWinners(selectedId, winnersPage, debouncedSearch);
+                                          }
+                                        }}
+                                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                                          w.claimedAt
+                                            ? "border-white/15 bg-white/[0.04] text-white/65 hover:bg-white/10"
+                                            : "border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                                        }`}
+                                      >
+                                        {w.claimedAt ? "Batalkan" : "Tandai Diambil"}
+                                      </button>
+                                      <button
+                                        disabled={isLocked}
+                                        onClick={() => handleResetSingle(w)}
+                                        title="Reset pemenang ini"
+                                        className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
+                                      >
+                                        <RotateCcw className="h-3 w-3" />
+                                        Reset
+                                      </button>
+                                    </div>
                                   </td>
                                 </tr>
                               );
