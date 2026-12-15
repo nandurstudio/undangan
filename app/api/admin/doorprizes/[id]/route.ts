@@ -75,18 +75,18 @@ export async function PATCH(
         { status: 404 },
       );
     }
-    if (existing.isClosed) {
-      return NextResponse.json(
-        { ok: false, error: "Doorprize sudah ditutup. Reset pemenang terlebih dahulu untuk mengubah." },
-        { status: 400 },
-      );
-    }
-
     const body = await request.json();
     const parsed = updateDoorprizeSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { ok: false, error: parsed.error.issues[0]?.message ?? "Data tidak valid." },
+        { status: 400 },
+      );
+    }
+
+    if (existing.isClosed && parsed.data.jumlah !== undefined && parsed.data.jumlah !== existing.jumlah) {
+      return NextResponse.json(
+        { ok: false, error: "Kuota tidak dapat diubah karena doorprize sudah ditutup. Anda tetap dapat mengedit nama hadiah." },
         { status: 400 },
       );
     }

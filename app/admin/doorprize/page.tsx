@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
 import {
   ArrowLeft,
+  ArrowUpDown,
   Award,
   ChevronLeft,
   ChevronRight,
   Download,
   Gift,
+  Lock,
   Pencil,
   Plus,
   RotateCcw,
@@ -18,6 +20,7 @@ import {
   Sparkles,
   Trash2,
   Trophy,
+  Unlock,
   Users,
   X,
 } from "lucide-react";
@@ -37,7 +40,7 @@ interface DoorprizeWinner {
   wonAt: string;
   claimedAt: string | null;
   claimedBy: string | null;
-  doorprize: { description: string };
+  doorprize: { id: string; description: string };
   guest: WinnerGuest;
 }
 
@@ -57,11 +60,12 @@ export default function AdminDoorprizePage() {
   const router = useRouter();
   const [eventTitle, setEventTitle] = useState("KNGREAT 2026");
   const [doorprizes, setDoorprizes] = useState<DoorprizeItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>("ALL");
+  const [isLocked, setIsLocked] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Server-side winners pagination
+  // Server-side winners pagination & sorting
   const [winners, setWinners] = useState<DoorprizeWinner[]>([]);
   const [winnersTotal, setWinnersTotal] = useState(0);
   const [winnersPage, setWinnersPage] = useState(1);
@@ -69,6 +73,10 @@ export default function AdminDoorprizePage() {
   const [winnersLoading, setWinnersLoading] = useState(false);
   const [winnerSearch, setWinnerSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [sortBy, setSortBy] = useState<
+    "wonAt" | "nik" | "name" | "department" | "doorprize" | "claimedAt"
+  >("wonAt");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const winnersLimit = 20;
 
   // Add/Edit modal
@@ -178,25 +186,36 @@ export default function AdminDoorprizePage() {
     };
   }, [router]);
 
-  const fetchWinners = useCallback(async (doorprizeId: string, page: number, search: string) => {
-    setWinnersLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: String(winnersLimit),
-        ...(search ? { search } : {}),
-      });
-      const res = await fetch(`/api/admin/doorprizes/${doorprizeId}/winners?${params}`);
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setWinners(data.winners);
-        setWinnersTotal(data.total);
-        setWinnersTotalPages(data.totalPages);
+  const fetchWinners = useCallback(
+    async (
+      doorprizeId: string,
+      page: number,
+      search: string,
+      sBy = sortBy,
+      sDir = sortDir,
+    ) => {
+      setWinnersLoading(true);
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(winnersLimit),
+          sortBy: sBy,
+          sortDir: sDir,
+          ...(search ? { search } : {}),
+        });
+        const res = await fetch(`/api/admin/doorprizes/${doorprizeId}/winners?${params}`);
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          setWinners(data.winners);
+          setWinnersTotal(data.total);
+          setWinnersTotalPages(data.totalPages);
+        }
+      } finally {
+        setWinnersLoading(false);
       }
-    } finally {
-      setWinnersLoading(false);
-    }
-  }, []);
+    },
+    [sortBy, sortDir],
+  );
 
   useEffect(() => {
     if (!selectedId) return;
@@ -206,6 +225,8 @@ export default function AdminDoorprizePage() {
         const params = new URLSearchParams({
           page: String(winnersPage),
           limit: String(winnersLimit),
+          sortBy,
+          sortDir,
           ...(debouncedSearch ? { search: debouncedSearch } : {}),
         });
         const res = await fetch(`/api/admin/doorprizes/${selectedId}/winners?${params}`);
@@ -223,7 +244,17 @@ export default function AdminDoorprizePage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedId, winnersPage, debouncedSearch]);
+  }, [selectedId, winnersPage, debouncedSearch, sortBy, sortDir]);
+
+  const handleSort = (col: typeof sortBy) => {
+    if (sortBy === col) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(col);
+      setSortDir("asc");
+    }
+    setWinnersPage(1);
+  };
 
   const selected = useMemo(
     () => doorprizes.find((d) => d.id === selectedId) ?? null,
@@ -531,13 +562,33 @@ export default function AdminDoorprizePage() {
               </div>
             </div>
           </div>
-          <button
-            onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300"
-          >
-            <Plus className="h-4 w-4" />
-            Tambah Hadiah
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsLocked((v) => !v)}
+              title={
+                isLocked
+                  ? "Event selesai: tombol Tambah, Hapus, & Reset terkunci. Klik untuk membuka."
+                  : "Mode edit terbuka. Klik untuk mengunci kembali."
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                isLocked
+                  ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                  : "border-red-400/40 bg-red-500/15 text-red-300 hover:bg-red-500/25"
+              }`}
+            >
+              {isLocked ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
+              {isLocked ? "Terkunci" : "Mode Edit"}
+            </button>
+            <button
+              onClick={openAddModal}
+              disabled={isLocked}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Hadiah
+            </button>
+          </div>
         </div>
       </header>
 
@@ -579,6 +630,9 @@ export default function AdminDoorprizePage() {
                 }}
                 className="w-full rounded-xl border border-amber-400/30 bg-[#0f172a] px-3 py-2.5 text-xs font-medium text-white focus:border-amber-400 focus:outline-none"
               >
+                <option value="ALL" className="bg-[#0f172a] text-amber-300">
+                  ★ All — Semua Pemenang
+                </option>
                 {doorprizes.map((item, idx) => (
                   <option key={item.id} value={item.id} className="bg-[#0f172a] text-white">
                     #{idx + 1} · {item.description} ({item._count.winners}/{item.jumlah})
@@ -589,6 +643,28 @@ export default function AdminDoorprizePage() {
 
             {/* Desktop Sidebar list */}
             <aside className="hidden max-h-[78vh] space-y-2 overflow-y-auto pr-1 lg:col-span-4 lg:block">
+              <div
+                onClick={() => {
+                  setSelectedId("ALL");
+                  setWinnersPage(1);
+                }}
+                className={`cursor-pointer rounded-xl border p-3.5 transition ${
+                  selectedId === "ALL"
+                    ? "border-amber-400/70 bg-gradient-to-br from-amber-500/15 via-white/[0.04] to-transparent shadow-lg shadow-amber-500/5"
+                    : "border-white/10 bg-white/[0.03] hover:border-white/20"
+                }`}
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
+                  Semua Kategori
+                </span>
+                <h3 className="mt-0.5 text-sm font-semibold text-white">
+                  All — Semua Pemenang
+                </h3>
+                <p className="mt-1 text-xs text-white/50">
+                  Total Terpilih:{" "}
+                  {doorprizes.reduce((acc, d) => acc + d._count.winners, 0)} pemenang
+                </p>
+              </div>
               {doorprizes.map((item, index) => {
                 const isSelected = item.id === selected?.id;
                 return (
@@ -627,24 +703,24 @@ export default function AdminDoorprizePage() {
                       </span>
                     </div>
                     <div className="mt-2.5 flex items-center gap-2">
-                      {!item.isClosed && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditModal(item);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/70 hover:text-white"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          Edit
-                        </button>
-                      )}
                       <button
+                        disabled={isLocked}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(item);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-white/70 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </button>
+                      <button
+                        disabled={isLocked}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDelete(item);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-red-500/20 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20"
+                        className="inline-flex items-center gap-1 rounded-md border border-red-500/20 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <Trash2 className="h-3 w-3" />
                         Hapus
@@ -656,78 +732,94 @@ export default function AdminDoorprizePage() {
             </aside>
 
             {/* Detail & Winners */}
-            {selected && (
+            {(selected || selectedId === "ALL") && (
               <section className="space-y-5 lg:col-span-8">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Award className="h-5 w-5 text-amber-300" />
-                        <h2 className="text-lg font-semibold text-white">
-                          {selected.description}
-                        </h2>
+                {selected ? (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Award className="h-5 w-5 text-amber-300" />
+                          <h2 className="text-lg font-semibold text-white">
+                            {selected.description}
+                          </h2>
+                        </div>
+                        <p className="mt-1 text-xs text-white/60">
+                          Kuota: <span className="font-semibold text-white">{selected.jumlah}</span> ·
+                          Terpilih:{" "}
+                          <span className="font-semibold text-amber-300">
+                            {selected._count.winners}
+                          </span>{" "}
+                          · Sisa:{" "}
+                          <span className="font-semibold text-emerald-300">
+                            {remainingToDraw}
+                          </span>
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-white/60">
-                        Kuota: <span className="font-semibold text-white">{selected.jumlah}</span> ·
-                        Terpilih:{" "}
-                        <span className="font-semibold text-amber-300">
-                          {selected._count.winners}
-                        </span>{" "}
-                        · Sisa:{" "}
-                        <span className="font-semibold text-emerald-300">
-                          {remainingToDraw}
-                        </span>
-                      </p>
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {remainingToDraw > 0 && (
-                        <>
-                          <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.04] p-0.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {remainingToDraw > 0 && (
+                          <>
+                            <div className="inline-flex rounded-lg border border-white/10 bg-white/[0.04] p-0.5 text-xs">
+                              <button
+                                type="button"
+                                onClick={() => setPreferredMode("SPHERE")}
+                                className={`rounded-md px-2.5 py-1.5 font-medium transition ${
+                                  (preferredMode === "AUTO" ? remainingToDraw === 1 : preferredMode === "SPHERE")
+                                    ? "bg-amber-400 text-slate-950 shadow"
+                                    : "text-white/60 hover:text-white"
+                                }`}
+                              >
+                                Glass Ball
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPreferredMode("GRID")}
+                                className={`rounded-md px-2.5 py-1.5 font-medium transition ${
+                                  (preferredMode === "AUTO" ? remainingToDraw > 1 : preferredMode === "GRID")
+                                    ? "bg-amber-400 text-slate-950 shadow"
+                                    : "text-white/60 hover:text-white"
+                                }`}
+                              >
+                                Grid
+                              </button>
+                            </div>
                             <button
-                              type="button"
-                              onClick={() => setPreferredMode("SPHERE")}
-                              className={`rounded-md px-2.5 py-1.5 font-medium transition ${
-                                (preferredMode === "AUTO" ? remainingToDraw === 1 : preferredMode === "SPHERE")
-                                  ? "bg-amber-400 text-slate-950 shadow"
-                                  : "text-white/60 hover:text-white"
-                              }`}
+                              onClick={openDrawModal}
+                              disabled={isLocked}
+                              className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
                             >
-                              Glass Ball
+                              <Sparkles className="h-4 w-4" />
+                              Cari Pemenang ({remainingToDraw})
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setPreferredMode("GRID")}
-                              className={`rounded-md px-2.5 py-1.5 font-medium transition ${
-                                (preferredMode === "AUTO" ? remainingToDraw > 1 : preferredMode === "GRID")
-                                  ? "bg-amber-400 text-slate-950 shadow"
-                                  : "text-white/60 hover:text-white"
-                              }`}
-                            >
-                              Grid
-                            </button>
-                          </div>
+                          </>
+                        )}
+                        {selected._count.winners > 0 && (
                           <button
-                            onClick={openDrawModal}
-                            className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 hover:bg-amber-300"
+                            onClick={handleResetAll}
+                            disabled={isLocked}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
                           >
-                            <Sparkles className="h-4 w-4" />
-                            Cari Pemenang ({remainingToDraw})
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Reset Semua
                           </button>
-                        </>
-                      )}
-                      {selected._count.winners > 0 && (
-                        <button
-                          onClick={handleResetAll}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          Reset Semua
-                        </button>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                    <div className="flex items-center gap-2">
+                      <Award className="h-5 w-5 text-amber-300" />
+                      <h2 className="text-lg font-semibold text-white">
+                        Semua Pemenang Doorprize
+                      </h2>
+                    </div>
+                    <p className="mt-1 text-xs text-white/60">
+                      Menampilkan seluruh pemenang dari semua kategori hadiah ({winnersTotal} pemenang).
+                    </p>
+                  </div>
+                )}
 
                 {/* Winners Table (Server-side Paging) */}
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -773,12 +865,60 @@ export default function AdminDoorprizePage() {
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-white/50">
-                              <th className="py-2.5 pr-3">Urutan</th>
-                              <th className="py-2.5 pr-3">NIK</th>
-                              <th className="py-2.5 pr-3">NAMA</th>
-                              <th className="py-2.5 pr-3">Department</th>
-                              <th className="py-2.5 pr-3">Hadiah</th>
-                              <th className="py-2.5 pr-3">Status Ambil</th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("wonAt")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  Urutan <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("nik")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  NIK <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("name")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  NAMA <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("department")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  Department <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("doorprize")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  Hadiah <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
+                              <th className="py-2.5 pr-3">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSort("claimedAt")}
+                                  className="inline-flex items-center gap-1 hover:text-amber-300"
+                                >
+                                  Status Ambil <ArrowUpDown className="h-3 w-3" />
+                                </button>
+                              </th>
                               <th className="py-2.5 text-right">Aksi</th>
                             </tr>
                           </thead>
@@ -808,15 +948,15 @@ export default function AdminDoorprizePage() {
                                       onClick={async () => {
                                         const nextClaimed = !w.claimedAt;
                                         const res = await fetch(
-                                          `/api/admin/doorprizes/${selected.id}/winners/${w.id}`,
+                                          `/api/admin/doorprizes/${w.doorprize.id}/winners/${w.id}`,
                                           {
                                             method: "PATCH",
                                             headers: { "Content-Type": "application/json" },
                                             body: JSON.stringify({ claimed: nextClaimed }),
                                           },
                                         );
-                                        if (res.ok) {
-                                          await fetchWinners(selected.id, winnersPage, debouncedSearch);
+                                        if (res.ok && selectedId) {
+                                          await fetchWinners(selectedId, winnersPage, debouncedSearch);
                                         }
                                       }}
                                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
@@ -841,9 +981,10 @@ export default function AdminDoorprizePage() {
                                   </td>
                                   <td className="py-2.5 text-right">
                                     <button
+                                      disabled={isLocked}
                                       onClick={() => handleResetSingle(w)}
                                       title="Reset pemenang ini"
-                                      className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20"
+                                      className="inline-flex items-center gap-1 rounded-md border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-35"
                                     >
                                       <RotateCcw className="h-3 w-3" />
                                       Reset
@@ -925,10 +1066,16 @@ export default function AdminDoorprizePage() {
                   min={1}
                   max={500}
                   required
+                  disabled={Boolean(editingItem?.isClosed)}
                   value={jumlah}
                   onChange={(e) => setJumlah(Number(e.target.value))}
-                  className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none"
+                  className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white focus:border-amber-400/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
                 />
+                {editingItem?.isClosed && (
+                  <p className="mt-1 text-[11px] text-amber-300/75">
+                    Kuota terkunci karena undian sudah ditutup. Nama hadiah tetap bisa diubah.
+                  </p>
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button

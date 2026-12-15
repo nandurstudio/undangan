@@ -130,27 +130,27 @@ export default function DoorprizeSearch({
       <label htmlFor="doorprize-search" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-white/55">
         Cari nama, NIK, atau departemen
       </label>
-      <form onSubmit={submitSearch} className="flex items-center rounded-xl border border-white/15 bg-black/30 px-3 focus-within:border-[#c69a2f]/60">
-        <Search className="h-4 w-4 shrink-0 text-white/45" />
-        <input
-          id="doorprize-search"
-          value={query}
-          onChange={(event) => changeQuery(event.target.value)}
-          onFocus={() => query.trim().length >= 2 && setOpen(true)}
-          placeholder="Ketik nama atau departemen..."
-          autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-white outline-none placeholder:text-white/35"
-        />
-        {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#edd58c]" />}
-      </form>
+      <div className="flex items-center gap-2">
+        <form onSubmit={submitSearch} className="flex min-w-0 flex-1 items-center rounded-xl border border-white/15 bg-black/30 px-3 focus-within:border-[#c69a2f]/60">
+          <Search className="h-4 w-4 shrink-0 text-white/45" />
+          <input
+            id="doorprize-search"
+            value={query}
+            onChange={(event) => changeQuery(event.target.value)}
+            onFocus={() => query.trim().length >= 2 && setOpen(true)}
+            placeholder="Ketik nama atau departemen..."
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-white outline-none placeholder:text-white/35"
+          />
+          {loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#edd58c]" />}
+        </form>
 
-      <div className="mt-2 flex items-center justify-end gap-2">
         <label htmlFor="doorprize-page-size" className="sr-only">Jumlah baris</label>
         <select
           id="doorprize-page-size"
           value={pageSize}
           onChange={(event) => changePageSize(Number(event.target.value))}
-          className="h-[43px] rounded-xl border border-white/15 bg-[#111318] px-3 text-sm text-white outline-none"
+          className="h-[42px] shrink-0 rounded-xl border border-white/15 bg-[#111318] px-3 text-sm text-white outline-none focus:border-[#c69a2f]/60"
         >
           <option value={10}>10</option>
           <option value={20}>20</option>

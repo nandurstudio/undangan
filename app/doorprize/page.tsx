@@ -241,12 +241,12 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                             {(safePage - 1) * pageSize + index + 1}
                           </td>
                           <td className="px-3 py-3">
-                            <span className="block truncate font-semibold text-white" title={guest.name}>
+                            <span className="block font-semibold text-white">
                               {guest.name}
                             </span>
                           </td>
                           <td className="px-3 py-3">
-                            <span className="block truncate text-white/75" title={guest.department ?? ""}>
+                            <span className="block text-white/75">
                               {guest.department || "—"}
                             </span>
                           </td>
@@ -262,7 +262,7 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
                             )}
                           </td>
                           <td className="px-3 py-3">
-                            <span className="block truncate text-[#edd58c]" title={winner?.doorprize.description}>
+                            <span className="block text-[#edd58c]">
                               {winner?.doorprize.description || "—"}
                             </span>
                           </td>
@@ -328,50 +328,82 @@ export default async function DoorprizeViewPage({ searchParams }: DoorprizePageP
             <p className="text-[11px] text-white/45">
               Halaman {safePage} dari {totalPages}
             </p>
-            <nav className="flex items-center gap-1" aria-label="Paging">
+            <nav className="flex flex-wrap items-center gap-1" aria-label="Paging">
               <Link
                 aria-disabled={safePage <= 1}
-                className={`rounded-lg border px-3 py-2 text-xs ${
+                title="Halaman pertama"
+                className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                   safePage <= 1
                     ? "pointer-events-none border-white/5 text-white/25"
                     : "border-white/15 text-white/75 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
                 }`}
                 href={buildHref(q, 1, pageSize, sort, dir)}
               >
-                Awal
+                &laquo;
               </Link>
               <Link
                 aria-disabled={safePage <= 1}
-                className={`rounded-lg border px-3 py-2 text-xs ${
+                title="Sebelumnya"
+                className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                   safePage <= 1
                     ? "pointer-events-none border-white/5 text-white/25"
                     : "border-white/15 text-white/75 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
                 }`}
                 href={buildHref(q, Math.max(1, safePage - 1), pageSize, sort, dir)}
               >
-                Sebelumnya
+                &lsaquo;
               </Link>
+              {Array.from(
+                new Set(
+                  [1, safePage - 1, safePage, safePage + 1, totalPages].filter(
+                    (p) => p >= 1 && p <= totalPages,
+                  ),
+                ),
+              )
+                .sort((a, b) => a - b)
+                .map((p, idx, arr) => {
+                  const prev = arr[idx - 1];
+                  return (
+                    <span key={p} className="inline-flex items-center gap-1">
+                      {prev && p - prev > 1 && (
+                        <span className="px-1 text-xs text-white/35">...</span>
+                      )}
+                      <Link
+                        href={buildHref(q, p, pageSize, sort, dir)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                          p === safePage
+                            ? "border-[#c69a2f] bg-[#c69a2f]/20 text-[#edd58c]"
+                            : "border-white/15 text-white/75 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
+                        }`}
+                      >
+                        {p}
+                      </Link>
+                    </span>
+                  );
+                })}
               <Link
                 aria-disabled={safePage >= totalPages}
-                className={`rounded-lg border px-3 py-2 text-xs ${
+                title="Berikutnya"
+                className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                   safePage >= totalPages
                     ? "pointer-events-none border-white/5 text-white/25"
                     : "border-white/15 text-white/75 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
                 }`}
                 href={buildHref(q, Math.min(totalPages, safePage + 1), pageSize, sort, dir)}
               >
-                Berikutnya
+                &rsaquo;
               </Link>
               <Link
                 aria-disabled={safePage >= totalPages}
-                className={`rounded-lg border px-3 py-2 text-xs ${
+                title="Halaman terakhir"
+                className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                   safePage >= totalPages
                     ? "pointer-events-none border-white/5 text-white/25"
                     : "border-white/15 text-white/75 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
                 }`}
                 href={buildHref(q, totalPages, pageSize, sort, dir)}
               >
-                Akhir
+                &raquo;
               </Link>
             </nav>
           </div>
