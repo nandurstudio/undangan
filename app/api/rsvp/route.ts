@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
-import { consumeRateLimit, getClientIp } from "@/lib/security";
+import { buildRateLimitHeaders, consumeRateLimit, getClientIp } from "@/lib/security";
 
 const rsvpSchema = z.object({
   token: z.string().min(1).max(64),
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         },
         {
           status: 429,
-          headers: { "Retry-After": String(rate.retryAfterSec) },
+          headers: buildRateLimitHeaders(rate),
         },
       );
     }

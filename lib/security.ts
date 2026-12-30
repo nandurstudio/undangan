@@ -9,11 +9,22 @@ const globalForRateLimit = globalThis as unknown as {
   __rateLimitStore?: Map<string, RateBucketEntry>;
 };
 
+const MAX_RATE_BUCKETS = 5000;
+
 function getStore(): Map<string, RateBucketEntry> {
   if (!globalForRateLimit.__rateLimitStore) {
     globalForRateLimit.__rateLimitStore = new Map();
   }
-  return globalForRateLimit.__rateLimitStore;
+  const store = globalForRateLimit.__rateLimitStore;
+  if (store.size > MAX_RATE_BUCKETS) {
+    const now = Date.now();
+    for (const [k, entry] of store.entries()) {
+      if (now >= entry.resetAt) {
+        store.delete(k);
+      }
+    }
+  }
+  return store;
 }
 
 /**
@@ -106,17 +117,75 @@ export function resetRateLimit(bucket: string, key: string): void {
   getStore().delete(`${bucket}:${key}`);
 }
 
+export type RateLimitQuotaResult = {
+  limited: boolean;
+  limit: number;
+  remaining: number;
+  resetSec: number;
+  retryAfterSec: number;
+};
+
 /**
- * Rate limit berbasis kuota permintaan langsung (untuk endpoint publik seperti RSVP/tracking).
+ * Menghasilkan header standar IETF RateLimit-* (plus Retry-After saat 429).
+ */
+export function buildRateLimitHeaders(
+  rate: Pick<RateLimitQuotaResult, "limited" | "limit" | "remaining" | "resetSec" | "retryAfterSec">,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    "RateLimit-Limit": String(rate.limit),
+    "RateLimit-Remaining": String(rate.remaining),
+    "RateLimit-Reset": String(rate.resetSec),
+  };
+  if (rate.limited && rate.retryAfterSec > 0) {
+    headers["Retry-After"] = String(rate.retryAfterSec);
+  }
+  return headers;
+}
+
+/**
+ * Rate limit berbasis kuota permintaan langsung dengan metadata lengkap untuk header RateLimit-*.
  */
 export function consumeRateLimit(
   bucket: string,
   key: string,
   maxAttempts: number,
   windowMs: number,
-): { limited: boolean; retryAfterSec: number } {
-  const check = isRateLimited(bucket, key, maxAttempts);
-  if (check.limited) return check;
-  recordFailedAttempt(bucket, key, windowMs);
-  return { limited: false, retryAfterSec: 0 };
+): RateLimitQuotaResult {
+  const store = getStore();
+  const now = Date.now();
+  const fullKey = `${bucket}:${key}`;
+  const current = store.get(fullKey);
+
+  if (!current || now >= current.resetAt) {
+    const resetAt = now + windowMs;
+    store.set(fullKey, { count: 1, resetAt });
+    const resetSec = Math.max(1, Math.ceil(windowMs / 1000));
+    return {
+      limited: false,
+      limit: maxAttempts,
+      remaining: Math.max(0, maxAttempts - 1),
+      resetSec,
+      retryAfterSec: 0,
+    };
+  }
+
+  const resetSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+  if (current.count >= maxAttempts) {
+    return {
+      limited: true,
+      limit: maxAttempts,
+      remaining: 0,
+      resetSec,
+      retryAfterSec: resetSec,
+    };
+  }
+
+  current.count += 1;
+  return {
+    limited: false,
+    limit: maxAttempts,
+    remaining: Math.max(0, maxAttempts - current.count),
+    resetSec,
+    retryAfterSec: 0,
+  };
 }
