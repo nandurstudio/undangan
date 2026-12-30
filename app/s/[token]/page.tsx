@@ -19,9 +19,21 @@ export async function generateMetadata({
     return { title: "Survey Tidak Ditemukan" };
   }
   const eventTitle = guest.event.title;
+  const title = `Survey Kepuasan ${eventTitle} — ${guest.name}`;
+  const description = `Survey Kepuasan Peserta ${eventTitle} (${guest.event.hostNames})`;
   return {
-    title: `Survey Kepuasan ${eventTitle} — ${guest.name}`,
-    description: `Survey Kepuasan Peserta ${eventTitle} (${guest.event.hostNames})`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 
