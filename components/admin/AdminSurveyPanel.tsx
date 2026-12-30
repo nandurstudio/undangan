@@ -33,12 +33,12 @@ type SurveySummary = {
   };
 };
 
-const SCORE_LABELS: Record<number, string> = {
-  1: "STP",
-  2: "TP",
-  3: "CP",
-  4: "P",
-  5: "SP",
+const SCORE_LABELS: Record<number, { short: string; cls: string }> = {
+  1: { short: "STP", cls: "border-rose-400/45 bg-rose-500/15 text-rose-300" },
+  2: { short: "TP", cls: "border-orange-400/45 bg-orange-500/15 text-orange-300" },
+  3: { short: "CP", cls: "border-white/40 bg-white/10 text-white" },
+  4: { short: "P", cls: "border-emerald-400/45 bg-emerald-500/15 text-emerald-300" },
+  5: { short: "SP", cls: "border-[#edd58c]/65 bg-[#c69a2f]/20 text-[#edd58c]" },
 };
 
 const QUESTION_META = [
@@ -208,13 +208,20 @@ export default function AdminSurveyPanel() {
                       r.cateringRating,
                       r.gimmickRating,
                       r.overallRating,
-                    ].map((score, i) => (
-                      <td key={i} className="px-2.5 py-3 text-center align-top">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-2 py-0.5 text-[11px] font-bold text-[#edd58c]">
-                          {score} {SCORE_LABELS[score] ?? ""}
-                        </span>
-                      </td>
-                    ))}
+                    ].map((score, i) => {
+                      const meta = SCORE_LABELS[score];
+                      return (
+                        <td key={i} className="px-2.5 py-3 text-center align-top">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                              meta?.cls ?? "border-[#c69a2f]/40 bg-[#c69a2f]/15 text-[#edd58c]"
+                            }`}
+                          >
+                            {score} {meta?.short ?? ""}
+                          </span>
+                        </td>
+                      );
+                    })}
                     <td className="px-3.5 py-3 align-top text-white/80">
                       {r.impression || <span className="text-white/30">—</span>}
                     </td>

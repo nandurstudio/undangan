@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export type DarkDropdownOption = {
@@ -17,8 +17,11 @@ export function DarkSelect({
   placeholder = "Pilih...",
   ariaLabel,
   className = "",
+  buttonClassName = "",
   menuClassName = "",
   direction = "down",
+  searchable = false,
+  searchPlaceholder = "Cari...",
 }: {
   value: string;
   options: DarkDropdownOption[];
@@ -26,23 +29,46 @@ export function DarkSelect({
   placeholder?: string;
   ariaLabel?: string;
   className?: string;
+  buttonClassName?: string;
   menuClassName?: string;
   direction?: "down" | "up";
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setSearch("");
       }
     }
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
+  useEffect(() => {
+    if (open && searchable) {
+      const t = window.setTimeout(() => searchInputRef.current?.focus(), 30);
+      return () => window.clearTimeout(t);
+    }
+  }, [open, searchable]);
+
   const selected = options.find((o) => o.value === value);
+  const q = search.trim().toLowerCase();
+  const filteredOptions =
+    searchable && q
+      ? options.filter(
+          (o) =>
+            o.label.toLowerCase().includes(q) ||
+            (o.sublabel ?? "").toLowerCase().includes(q) ||
+            o.value === "__OTHER__",
+        )
+      : options;
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
@@ -50,12 +76,15 @@ export function DarkSelect({
         type="button"
         aria-label={ariaLabel}
         aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          if (open) setSearch("");
+          setOpen((prev) => !prev);
+        }}
         className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition cursor-pointer ${
           open
             ? "border-[#c69a2f] bg-black/70 text-white ring-1 ring-[#c69a2f]/30"
             : "border-white/15 bg-black/50 text-white hover:border-[#c69a2f]/45"
-        }`}
+        } ${buttonClassName}`}
       >
         <span className="truncate font-medium">
           {selected ? selected.label : <span className="text-white/45">{placeholder}</span>}
@@ -73,8 +102,21 @@ export function DarkSelect({
             direction === "up" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           } ${menuClassName}`}
         >
+          {searchable && (
+            <div className="relative mb-1.5 px-0.5">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="w-full rounded-lg border border-white/15 bg-black/60 pl-8 pr-2.5 py-1.5 text-xs text-white placeholder:text-white/35 focus:border-[#c69a2f] focus:outline-none"
+              />
+            </div>
+          )}
           <div className="max-h-60 space-y-0.5 overflow-y-auto scrollbar-thin">
-            {options.map((opt) => {
+            {filteredOptions.map((opt) => {
               const isSelected = opt.value === value;
               return (
                 <button

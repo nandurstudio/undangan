@@ -1,7 +1,9 @@
 "use client";
 
-import { CheckCircle2, Lock, Send, Sparkles } from "lucide-react";
+import { Building2, CheckCircle2, Lock, Send, Sparkles, User } from "lucide-react";
 import { useState } from "react";
+
+import { DarkSelect } from "@/components/ui/DarkDropdown";
 
 export type InitialSurvey = {
   venueRating: number;
@@ -12,6 +14,9 @@ export type InitialSurvey = {
   impression: string | null;
   improvement: string | null;
 } | null;
+
+const OTHER_DEPT_VALUE = "__OTHER__";
+const MIN_TEXT_LEN = 20;
 
 const RATING_SCALE = [
   {
@@ -69,7 +74,6 @@ function MoodFaceIcon({
   value: number;
   className?: string;
 }) {
-  // 1: Sangat Tidak Puas (Very Sad / Angry brows)
   if (value === 1) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -81,7 +85,6 @@ function MoodFaceIcon({
       </svg>
     );
   }
-  // 2: Tidak Puas (Sad)
   if (value === 2) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -92,7 +95,6 @@ function MoodFaceIcon({
       </svg>
     );
   }
-  // 3: Cukup Puas / Netral
   if (value === 3) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -103,7 +105,6 @@ function MoodFaceIcon({
       </svg>
     );
   }
-  // 4: Puas (Smile)
   if (value === 4) {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -114,7 +115,6 @@ function MoodFaceIcon({
       </svg>
     );
   }
-  // 5: Sangat Puas (Big Happy Smile)
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <circle cx="12" cy="12" r="9.5" />
@@ -139,14 +139,23 @@ const RATING_QUESTIONS = [
 type RatingKey = (typeof RATING_QUESTIONS)[number]["key"];
 
 export default function SurveyForm({
-  token,
-  guestName,
-  initial,
+  mode = "token",
+  token = "",
+  guestName = "",
+  departments = [],
+  initial = null,
 }: {
-  token: string;
-  guestName: string;
-  initial: InitialSurvey;
+  mode?: "public" | "token";
+  token?: string;
+  guestName?: string;
+  departments?: string[];
+  initial?: InitialSurvey;
 }) {
+  const isPublic = mode === "public";
+  const [respondentName, setRespondentName] = useState("");
+  const [selectedDept, setSelectedDept] = useState("");
+  const [customDept, setCustomDept] = useState("");
+
   const [ratings, setRatings] = useState<Record<RatingKey, number>>({
     venueRating: initial?.venueRating ?? 0,
     programRating: initial?.programRating ?? 0,
@@ -161,6 +170,18 @@ export default function SurveyForm({
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
 
+  const deptOptions = [
+    ...departments.map((d) => ({ value: d, label: d })),
+    {
+      value: OTHER_DEPT_VALUE,
+      label: "Lainnya (Input Manual)",
+      sublabel: "Ketik nama departemen Anda secara manual",
+    },
+  ];
+
+  const resolvedDepartment =
+    selectedDept === OTHER_DEPT_VALUE ? customDept.trim() : selectedDept.trim();
+
   function setRating(key: RatingKey, val: number) {
     setRatings((prev) => ({ ...prev, [key]: val }));
     if (errorMsg) setErrorMsg("");
@@ -172,24 +193,63 @@ export default function SurveyForm({
     setErrorMsg("");
     setSuccessMsg("");
 
+    if (isPublic) {
+      if (respondentName.trim().length < 2) {
+        setErrorMsg("Mohon isi Nama Lengkap Anda terlebih dahulu.");
+        return;
+      }
+      if (!selectedDept) {
+        setErrorMsg("Mohon pilih Department Anda terlebih dahulu.");
+        return;
+      }
+      if (selectedDept === OTHER_DEPT_VALUE && customDept.trim().length < 2) {
+        setErrorMsg("Mohon ketik nama Department Anda pada kolom input manual.");
+        return;
+      }
+    }
+
     for (const q of RATING_QUESTIONS) {
       if (ratings[q.key] < 1 || ratings[q.key] > 5) {
         setErrorMsg(`Mohon pilih penilaian untuk pertanyaan #${q.number}: ${q.label}.`);
         return;
       }
     }
+    if (impression.trim().length < MIN_TEXT_LEN) {
+      setErrorMsg(
+        `Mohon isi kesan terkait KN GREAT 2026 minimal ${MIN_TEXT_LEN} karakter (saat ini ${impression.trim().length}).`,
+      );
+      return;
+    }
+    if (improvement.trim().length < MIN_TEXT_LEN) {
+      setErrorMsg(
+        `Mohon isi saran perbaikan minimal ${MIN_TEXT_LEN} karakter (saat ini ${improvement.trim().length}).`,
+      );
+      return;
+    }
 
     setSaving(true);
     try {
+      const payload = isPublic
+        ? {
+            mode: "public",
+            respondentName: respondentName.trim(),
+            respondentDepartment: resolvedDepartment,
+            ...ratings,
+            impression: impression.trim(),
+            improvement: improvement.trim(),
+          }
+        : {
+            mode: "token",
+            token,
+            ...ratings,
+            impression: impression.trim(),
+            improvement: improvement.trim(),
+          };
+
       const res = await fetch("/api/survey", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          ...ratings,
-          impression: impression.trim(),
-          improvement: improvement.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -200,7 +260,7 @@ export default function SurveyForm({
       setSuccessMsg(
         data.preview
           ? "Simulasi survey berhasil divalidasi (mode preview tidak menyimpan ke database)."
-          : "Terima kasih! Penilaian dan masukan Anda sudah tercatat dan bersifat final.",
+          : "Terima kasih! Penilaian dan masukan Anda sudah tercatat secara aman dan bersifat final.",
       );
     } catch {
       setErrorMsg("Tidak dapat terhubung ke server. Silakan coba lagi.");
@@ -208,6 +268,8 @@ export default function SurveyForm({
       setSaving(false);
     }
   }
+
+  const displayRespondent = isPublic ? respondentName.trim() : guestName;
 
   if (submitted) {
     return (
@@ -221,8 +283,13 @@ export default function SurveyForm({
           </p>
           <p className="mt-1.5 text-xs sm:text-sm text-[#e5dcc5]/90 leading-relaxed">
             {successMsg ||
-              `Terima kasih, ${guestName}. Penilaian dan masukan Anda untuk KN GREAT 2026 sudah tercatat.`}
+              `Terima kasih${displayRespondent ? `, ${displayRespondent}` : ""}. Penilaian dan masukan Anda untuk KN GREAT 2026 sudah tercatat.`}
           </p>
+          {isPublic && resolvedDepartment && (
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-white/55">
+              {displayRespondent} &bull; {resolvedDepartment}
+            </p>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[#c69a2f]/30 bg-black/40 p-4 text-left space-y-2.5">
@@ -274,6 +341,74 @@ export default function SurveyForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 text-left">
+      {/* Identitas Responden (Mode Public / 1 Link Umum) */}
+      {isPublic && (
+        <div className="grid gap-3.5 rounded-2xl border border-[#c69a2f]/35 bg-black/35 p-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#f6ecd4]">
+              <User className="h-3.5 w-3.5 text-[#edd58c]" />
+              <span>
+                Nama Lengkap <span className="text-rose-400">*</span>
+              </span>
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={120}
+              value={respondentName}
+              onChange={(e) => {
+                setRespondentName(e.target.value);
+                if (errorMsg) setErrorMsg("");
+              }}
+              placeholder="Masukkan nama lengkap Anda"
+              className="h-[42px] w-full rounded-xl border border-white/15 bg-black/50 px-3 text-xs sm:text-sm text-white placeholder:text-white/35 focus:border-[#edd58c] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#f6ecd4]">
+              <Building2 className="h-3.5 w-3.5 text-[#edd58c]" />
+              <span>
+                Department <span className="text-rose-400">*</span>
+              </span>
+            </label>
+            <DarkSelect
+              ariaLabel="Pilih Department"
+              placeholder="-- Pilih Department --"
+              searchable
+              searchPlaceholder="Cari department..."
+              buttonClassName="h-[42px] sm:text-sm"
+              value={selectedDept}
+              onChange={(val) => {
+                setSelectedDept(val);
+                if (errorMsg) setErrorMsg("");
+              }}
+              options={deptOptions}
+            />
+          </div>
+
+          {selectedDept === OTHER_DEPT_VALUE && (
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-[#edd58c]">
+                Tuliskan Nama Department Anda <span className="text-rose-400">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={customDept}
+                onChange={(e) => {
+                  setCustomDept(e.target.value);
+                  if (errorMsg) setErrorMsg("");
+                }}
+                placeholder="Contoh: QA / Supply Chain / Produksi"
+                className="w-full rounded-xl border border-[#c69a2f]/45 bg-black/50 px-3 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/35 focus:border-[#edd58c] focus:outline-none"
+              />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Keterangan Skala Mood (Sad to Smile) */}
       <div className="rounded-2xl border border-[#c69a2f]/35 bg-black/45 p-3.5">
         <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#edd58c]">
@@ -348,7 +483,7 @@ export default function SurveyForm({
                 })}
               </div>
 
-              {/* Selalu di posisi bawah secara konsisten (tidak pindah-pindah di mobile/desktop) */}
+              {/* Selalu di posisi bawah secara konsisten */}
               <div className="mt-2 min-h-[18px]">
                 {selectedMeta ? (
                   <p className={`text-[11px] font-semibold ${selectedMeta.color}`}>
@@ -367,30 +502,62 @@ export default function SurveyForm({
 
       {/* Pertanyaan 6 */}
       <div>
-        <label className="mb-1.5 block text-xs sm:text-sm font-semibold text-[#f6ecd4]">
-          6. Tuliskan kesan terkait KN GREAT 2026
-        </label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <label className="text-xs sm:text-sm font-semibold text-[#f6ecd4]">
+            6. Tuliskan kesan terkait KN GREAT 2026 <span className="text-rose-400">*</span>
+          </label>
+          <span
+            className={`text-[10px] font-semibold ${
+              impression.trim().length >= MIN_TEXT_LEN
+                ? "text-emerald-300"
+                : "text-white/50"
+            }`}
+          >
+            {impression.trim().length} / {MIN_TEXT_LEN} min
+          </span>
+        </div>
         <textarea
           rows={3}
+          required
+          minLength={MIN_TEXT_LEN}
           maxLength={2000}
           value={impression}
-          onChange={(e) => setImpression(e.target.value)}
-          placeholder="Ceritakan momen paling berkesan atau pengalaman Anda selama KN GREAT 2026..."
+          onChange={(e) => {
+            setImpression(e.target.value);
+            if (errorMsg) setErrorMsg("");
+          }}
+          placeholder="Ceritakan momen paling berkesan atau pengalaman Anda selama KN GREAT 2026 (min. 20 karakter)..."
           className="w-full rounded-xl border border-[#c69a2f]/35 bg-black/50 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/35 focus:border-[#edd58c] focus:outline-none"
         />
       </div>
 
       {/* Pertanyaan 7 */}
       <div>
-        <label className="mb-1.5 block text-xs sm:text-sm font-semibold text-[#f6ecd4]">
-          7. Apa yang perlu diimprove?
-        </label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <label className="text-xs sm:text-sm font-semibold text-[#f6ecd4]">
+            7. Apa yang perlu diimprove? <span className="text-rose-400">*</span>
+          </label>
+          <span
+            className={`text-[10px] font-semibold ${
+              improvement.trim().length >= MIN_TEXT_LEN
+                ? "text-emerald-300"
+                : "text-white/50"
+            }`}
+          >
+            {improvement.trim().length} / {MIN_TEXT_LEN} min
+          </span>
+        </div>
         <textarea
           rows={3}
+          required
+          minLength={MIN_TEXT_LEN}
           maxLength={2000}
           value={improvement}
-          onChange={(e) => setImprovement(e.target.value)}
-          placeholder="Saran & masukan membangun untuk acara KN GREAT tahun depan..."
+          onChange={(e) => {
+            setImprovement(e.target.value);
+            if (errorMsg) setErrorMsg("");
+          }}
+          placeholder="Saran & masukan membangun untuk acara KN GREAT tahun depan (min. 20 karakter)..."
           className="w-full rounded-xl border border-[#c69a2f]/35 bg-black/50 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/35 focus:border-[#edd58c] focus:outline-none"
         />
       </div>

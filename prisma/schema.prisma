@@ -264,18 +264,21 @@ model DoorprizeWinner {
 // ------------------------------------------------------------------------------
 
 model SurveyResponse {
-  id             String   @id @default(uuid()) @db.Uuid
-  guestId        String   @unique @map("guest_id") @db.Uuid
-  guest          Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
-  venueRating    Int      @map("venue_rating")
-  programRating  Int      @map("program_rating")
-  cateringRating Int      @map("catering_rating")
-  gimmickRating  Int      @map("gimmick_rating")
-  overallRating  Int      @map("overall_rating")
-  impression     String?  @db.Text
-  improvement    String?  @db.Text
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id                   String   @id @default(uuid()) @db.Uuid
+  guestId              String?  @unique @map("guest_id") @db.Uuid
+  guest                Guest?   @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  respondentName       String?  @map("respondent_name")
+  respondentDepartment String?  @map("respondent_department")
+  source               String   @default("PUBLIC")
+  venueRating          Int      @map("venue_rating")
+  programRating        Int      @map("program_rating")
+  cateringRating       Int      @map("catering_rating")
+  gimmickRating        Int      @map("gimmick_rating")
+  overallRating        Int      @map("overall_rating")
+  impression           String?  @db.Text
+  improvement          String?  @db.Text
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@index([overallRating])
   @@map("survey_responses")

@@ -999,13 +999,13 @@ export default function AdminClient({
               Preview Undangan
             </a>
             <a
-              href="/s/preview"
+              href="/survey"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-white/75 hover:border-amber-300/40 hover:text-amber-200"
             >
               <Sparkles className="h-3 w-3 text-emerald-300" />
-              Preview Survey
+              Link Survey
             </a>
             <a
               href="/scan"

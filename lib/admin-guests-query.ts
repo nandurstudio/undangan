@@ -1,3 +1,4 @@
+import { decryptField } from "@/lib/crypto";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type {
@@ -314,13 +315,13 @@ function mapGuestRow(g: GuestRow): AdminGuest {
   return {
     id: g.id,
     token: g.token,
-    nik: g.nik,
-    name: g.name,
-    department: g.department,
-    emailKantor: g.emailKantor,
-    emailPribadi: g.emailPribadi,
-    phone: g.phone,
-    accommodation: g.accommodation,
+    nik: decryptField(g.nik),
+    name: decryptField(g.name) ?? "",
+    department: decryptField(g.department),
+    emailKantor: decryptField(g.emailKantor),
+    emailPribadi: decryptField(g.emailPribadi),
+    phone: decryptField(g.phone),
+    accommodation: decryptField(g.accommodation),
     tag: g.tag,
     role: g.role,
     invitedCount: g.invitedCount,
@@ -333,8 +334,8 @@ function mapGuestRow(g: GuestRow): AdminGuest {
     attendance: g.rsvp?.attendance ?? "MENUNGGU",
     rsvpGuestCount: g.rsvp?.guestCount ?? 0,
     wish: g.rsvp?.wish ?? null,
-    delegateName: g.rsvp?.delegateName ?? null,
-    delegateNik: g.rsvp?.delegateNik ?? null,
+    delegateName: decryptField(g.rsvp?.delegateName ?? null),
+    delegateNik: decryptField(g.rsvp?.delegateNik ?? null),
     rsvpUpdatedAt: g.rsvp?.updatedAt?.toISOString() ?? null,
     checkedInAt: absensi?.checkedInAt.toISOString() ?? null,
     checkedInBy: absensi?.checkedInBy ?? null,
@@ -346,6 +347,121 @@ function mapGuestRow(g: GuestRow): AdminGuest {
   };
 }
 
+function filterAndSortDecrypted(
+  allMapped: AdminGuest[],
+  params: Pick<
+    Required<GuestQueryParams>,
+    "q" | "filter" | "filters" | "roleFilter" | "roles" | "tagFilter" | "tags" | "sortBy" | "sortDir"
+  >,
+  allowedDepartments?: string[],
+) {
+  const allowedSet =
+    allowedDepartments && allowedDepartments.length > 0
+      ? new Set(allowedDepartments.map((d) => d.trim().toLowerCase()))
+      : null;
+
+  const scoped = allowedSet
+    ? allMapped.filter((g) => allowedSet.has((g.department ?? "").trim().toLowerCase()))
+    : allMapped;
+
+  const activeTags =
+    params.tags.length > 0 ? params.tags : params.tagFilter !== "ALL" ? [params.tagFilter] : [];
+  const activeRoles =
+    params.roles.length > 0 ? params.roles : params.roleFilter !== "ALL" ? [params.roleFilter] : [];
+  const activeFilters =
+    params.filters.length > 0
+      ? params.filters
+      : params.filter !== "ALL"
+        ? [params.filter]
+        : [];
+  const rsvpFilters = activeFilters.filter((f) =>
+    ["HADIR", "TIDAK_HADIR", "DIWAKILKAN", "MENUNGGU"].includes(f),
+  );
+  const qLower = params.q.trim().toLowerCase();
+
+  const filtered = scoped.filter((g) => {
+    if (activeTags.length > 0 && !activeTags.includes(g.tag)) return false;
+    if (activeRoles.length > 0 && !activeRoles.includes(g.role)) return false;
+    if (rsvpFilters.length > 0 && !rsvpFilters.includes(g.attendance)) return false;
+
+    for (const f of activeFilters) {
+      if (f === "CHECKED_IN" && !g.checkedInAt) return false;
+      if (f === "SENT" && !g.sentAt) return false;
+      if (f === "NOT_SENT" && g.sentAt) return false;
+      if (f === "OPENED" && !g.firstOpenedAt) return false;
+      if (f === "NOT_OPENED" && g.firstOpenedAt) return false;
+      if (f === "MISSING_EMAIL" && (g.emailKantor || g.emailPribadi)) return false;
+      if (f === "MISSING_WA" && g.phone) return false;
+    }
+
+    if (qLower) {
+      const hit =
+        g.name.toLowerCase().includes(qLower) ||
+        (g.department ?? "").toLowerCase().includes(qLower) ||
+        (g.nik ?? "").toLowerCase().includes(qLower) ||
+        (g.emailKantor ?? "").toLowerCase().includes(qLower) ||
+        (g.emailPribadi ?? "").toLowerCase().includes(qLower) ||
+        (g.phone ?? "").toLowerCase().includes(qLower) ||
+        (g.accommodation ?? "").toLowerCase().includes(qLower) ||
+        g.role.toLowerCase().includes(qLower) ||
+        g.tag.toLowerCase().includes(qLower);
+      if (!hit) return false;
+    }
+    return true;
+  });
+
+  const dir = params.sortDir === "desc" ? -1 : 1;
+  const cmpStr = (a: string | null | undefined, b: string | null | undefined) => {
+    if (!a && !b) return 0;
+    if (!a) return 1;
+    if (!b) return -1;
+    return a.localeCompare(b, "id") * dir;
+  };
+
+  filtered.sort((a, b) => {
+    let res = 0;
+    switch (params.sortBy) {
+      case "nik":
+        res = cmpStr(a.nik, b.nik);
+        break;
+      case "contact":
+        res = cmpStr(
+          a.emailKantor || a.emailPribadi || a.phone,
+          b.emailKantor || b.emailPribadi || b.phone,
+        );
+        break;
+      case "department":
+        res = cmpStr(a.department, b.department);
+        break;
+      case "accommodation":
+        res = cmpStr(a.accommodation, b.accommodation);
+        break;
+      case "role":
+        res = cmpStr(a.role, b.role);
+        break;
+      case "attendance":
+        res = cmpStr(a.attendance, b.attendance);
+        break;
+      case "sentAt":
+        res = cmpStr(a.sentAt, b.sentAt);
+        break;
+      case "firstOpenedAt":
+        res = cmpStr(a.firstOpenedAt, b.firstOpenedAt);
+        break;
+      case "createdAt":
+        res = cmpStr(a.createdAt, b.createdAt);
+        break;
+      case "name":
+      default:
+        res = cmpStr(a.name, b.name);
+        break;
+    }
+    return res !== 0 ? res : a.name.localeCompare(b.name, "id");
+  });
+
+  return { scoped, filtered };
+}
+
 export async function queryAdminGuests(
   eventId: string,
   params: Required<GuestQueryParams>,
@@ -355,67 +471,59 @@ export async function queryAdminGuests(
   pagination: GuestPagination;
   summary: GuestSummary;
 }> {
-  const scopeWhere = buildScopeWhere(eventId, allowedDepartments);
-  const where = buildGuestWhere(eventId, params, allowedDepartments);
-  const orderBy = buildGuestOrderBy(params.sortBy, params.sortDir);
-
-  const [
-    totalFiltered,
-    totalAll,
-    hadir,
-    tidakHadir,
-    diwakilkan,
-    checkedIn,
-    sent,
-    opened,
-    missingEmail,
-    missingWa,
-    picBis,
-    pic,
-    tagPeserta,
-    tagPanitia,
-  ] = await Promise.all([
-    prisma.guest.count({ where }),
-    prisma.guest.count({ where: scopeWhere }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { rsvp: { is: { attendance: "HADIR" } } }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { rsvp: { is: { attendance: "TIDAK_HADIR" } } }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { rsvp: { is: { attendance: "DIWAKILKAN" } } }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { checkIns: { some: { category: "ABSENSI" } } }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { sentAt: { not: null } }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { firstOpenedAt: { not: null } }] } }),
-    prisma.guest.count({
-      where: {
-        AND: [
-          scopeWhere,
-          { OR: [{ emailKantor: null }, { emailKantor: "" }] },
-          { OR: [{ emailPribadi: null }, { emailPribadi: "" }] },
-        ],
-      },
-    }),
-    prisma.guest.count({
-      where: { AND: [scopeWhere, { OR: [{ phone: null }, { phone: "" }] }] },
-    }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { role: "PIC_BIS" }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { role: "PIC" }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { tag: "PESERTA" }] } }),
-    prisma.guest.count({ where: { AND: [scopeWhere, { tag: "PANITIA" }] } }),
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(totalFiltered / params.pageSize));
-  const safePage = Math.min(params.page, totalPages);
-
+  void buildGuestWhere;
+  void buildGuestOrderBy;
   const rows = await prisma.guest.findMany({
-    where,
-    orderBy,
-    skip: (safePage - 1) * params.pageSize,
-    take: params.pageSize,
+    where: { eventId },
+    orderBy: { createdAt: "asc" },
     include: guestInclude,
   });
 
-  const menunggu = Math.max(0, totalAll - hadir - tidakHadir - diwakilkan);
+  const allMapped = rows.map(mapGuestRow);
+  const { scoped, filtered } = filterAndSortDecrypted(allMapped, params, allowedDepartments);
+
+  let hadir = 0;
+  let tidakHadir = 0;
+  let diwakilkan = 0;
+  let menunggu = 0;
+  let checkedIn = 0;
+  let sent = 0;
+  let opened = 0;
+  let missingEmail = 0;
+  let missingWa = 0;
+  let picBis = 0;
+  let pic = 0;
+  let tagPeserta = 0;
+  let tagPanitia = 0;
+
+  for (const g of scoped) {
+    if (g.attendance === "HADIR") hadir++;
+    else if (g.attendance === "TIDAK_HADIR") tidakHadir++;
+    else if (g.attendance === "DIWAKILKAN") diwakilkan++;
+    else menunggu++;
+
+    if (g.checkedInAt) checkedIn++;
+    if (g.sentAt) sent++;
+    if (g.firstOpenedAt) opened++;
+    if (!g.emailKantor && !g.emailPribadi) missingEmail++;
+    if (!g.phone) missingWa++;
+    if (g.role === "PIC_BIS") picBis++;
+    if (g.role === "PIC") pic++;
+    if (g.tag === "PANITIA") tagPanitia++;
+    else tagPeserta++;
+  }
+
+  const totalAll = scoped.length;
+  const totalFiltered = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / params.pageSize));
+  const safePage = Math.min(params.page, totalPages);
+  const pageSlice = filtered.slice(
+    (safePage - 1) * params.pageSize,
+    safePage * params.pageSize,
+  );
 
   return {
-    guests: rows.map(mapGuestRow),
+    guests: pageSlice,
     pagination: {
       page: safePage,
       pageSize: params.pageSize,
@@ -451,12 +559,12 @@ export async function queryAllGuestsForExport(
   >,
   allowedDepartments?: string[],
 ): Promise<AdminGuest[]> {
-  const where = buildGuestWhere(eventId, params, allowedDepartments);
-  const orderBy = buildGuestOrderBy(params.sortBy, params.sortDir);
   const rows = await prisma.guest.findMany({
-    where,
-    orderBy,
+    where: { eventId },
+    orderBy: { createdAt: "asc" },
     include: guestInclude,
   });
-  return rows.map(mapGuestRow);
+  const allMapped = rows.map(mapGuestRow);
+  const { filtered } = filterAndSortDecrypted(allMapped, params, allowedDepartments);
+  return filtered;
 }

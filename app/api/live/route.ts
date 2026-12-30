@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 
+import { decryptField, isEncryptedValue } from "@/lib/crypto";
 import { getLiveStats } from "@/lib/invitation";
 import { prisma } from "@/lib/prisma";
+
+function safePublicName(raw: string): string {
+  const plain = decryptField(raw) ?? "";
+  if (!isEncryptedValue(raw)) return plain;
+  return plain
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length <= 2 ? `${w[0] ?? ""}*` : `${w[0]}${"*".repeat(Math.min(3, w.length - 1))}`))
+    .join(" ");
+}
 
 export const dynamic = "force-dynamic";
 
@@ -72,14 +83,21 @@ export async function GET() {
         id: c.id,
         checkedInAt: c.checkedInAt.toISOString(),
         guestCount: c.guestCount,
-        guest: c.guest,
+        guest: {
+          id: c.guest.id,
+          name: safePublicName(c.guest.name),
+          department: decryptField(c.guest.department),
+        },
       })),
       recentWishes: recentWishes.map((w) => ({
         id: w.id,
         attendance: w.attendance,
         wish: w.wish,
         updatedAt: w.updatedAt.toISOString(),
-        guest: w.guest,
+        guest: {
+          name: safePublicName(w.guest.name),
+          department: decryptField(w.guest.department),
+        },
       })),
     });
   } catch (error) {

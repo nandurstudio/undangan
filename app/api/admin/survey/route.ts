@@ -24,36 +24,18 @@ export async function GET(request: Request) {
     select: { id: true, title: true },
   });
 
-  if (!activeEvent) {
-    return NextResponse.json({
-      ok: true,
-      summary: {
-        totalGuests: 0,
-        totalResponses: 0,
-        responseRate: 0,
-        averages: {
-          venueRating: 0,
-          programRating: 0,
-          cateringRating: 0,
-          gimmickRating: 0,
-          overallRating: 0,
-        },
-      },
-      responses: [],
-    });
-  }
-
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") ?? "").trim().toLowerCase();
   const format = url.searchParams.get("format");
 
   const [allGuests, rawResponses] = await Promise.all([
-    prisma.guest.findMany({
-      where: { eventId: activeEvent.id },
-      select: { id: true, department: true },
-    }),
+    activeEvent
+      ? prisma.guest.findMany({
+          where: { eventId: activeEvent.id },
+          select: { id: true, department: true },
+        })
+      : Promise.resolve([]),
     prisma.surveyResponse.findMany({
-      where: { guest: { eventId: activeEvent.id } },
       orderBy: { updatedAt: "desc" },
       include: {
         guest: {
@@ -83,13 +65,22 @@ export async function GET(request: Request) {
 
   const decrypted = rawResponses
     .map((r) => {
-      const name = decryptField(r.guest.name) ?? "";
-      const nik = decryptField(r.guest.nik);
-      const department = decryptField(r.guest.department);
+      const name =
+        decryptField(r.respondentName) ??
+        decryptField(r.guest?.name) ??
+        "Anonim";
+      const nik = decryptField(r.guest?.nik) ?? null;
+      const department =
+        decryptField(r.respondentDepartment) ??
+        decryptField(r.guest?.department) ??
+        null;
+      const impression = decryptField(r.impression);
+      const improvement = decryptField(r.improvement);
+
       return {
         id: r.id,
-        guestId: r.guestId,
-        token: r.guest.token,
+        guestId: r.guestId ?? r.id,
+        token: r.guest?.token ?? "public",
         name,
         nik,
         department,
@@ -98,8 +89,8 @@ export async function GET(request: Request) {
         cateringRating: r.cateringRating,
         gimmickRating: r.gimmickRating,
         overallRating: r.overallRating,
-        impression: r.impression,
-        improvement: r.improvement,
+        impression,
+        improvement,
         createdAt: r.createdAt.toISOString(),
         updatedAt: r.updatedAt.toISOString(),
       };
