@@ -14,11 +14,52 @@ export type InitialSurvey = {
 } | null;
 
 const RATING_SCALE = [
-  { value: 1, short: "STP", label: "Sangat Tidak Puas", color: "text-rose-400" },
-  { value: 2, short: "TP", label: "Tidak Puas", color: "text-orange-400" },
-  { value: 3, short: "CP", label: "Cukup Puas / Netral", color: "text-amber-300" },
-  { value: 4, short: "P", label: "Puas", color: "text-lime-300" },
-  { value: 5, short: "SP", label: "Sangat Puas", color: "text-emerald-300" },
+  {
+    value: 1,
+    short: "STP",
+    label: "Sangat Tidak Puas",
+    color: "text-rose-400",
+    activeCls:
+      "border-rose-400/85 bg-rose-500/20 text-rose-300 shadow-[0_0_16px_rgba(244,63,94,0.3)]",
+    badgeCls: "border-rose-400/45 bg-rose-500/15 text-rose-300",
+  },
+  {
+    value: 2,
+    short: "TP",
+    label: "Tidak Puas",
+    color: "text-orange-400",
+    activeCls:
+      "border-orange-400/85 bg-orange-500/20 text-orange-300 shadow-[0_0_16px_rgba(249,115,22,0.3)]",
+    badgeCls: "border-orange-400/45 bg-orange-500/15 text-orange-300",
+  },
+  {
+    value: 3,
+    short: "CP",
+    label: "Cukup Puas / Netral",
+    color: "text-slate-100",
+    activeCls:
+      "border-white/80 bg-white/15 text-white shadow-[0_0_16px_rgba(255,255,255,0.22)]",
+    badgeCls: "border-white/40 bg-white/10 text-white",
+  },
+  {
+    value: 4,
+    short: "P",
+    label: "Puas",
+    color: "text-emerald-400",
+    activeCls:
+      "border-emerald-400/85 bg-emerald-500/20 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.3)]",
+    badgeCls: "border-emerald-400/45 bg-emerald-500/15 text-emerald-300",
+  },
+  {
+    value: 5,
+    short: "SP",
+    label: "Sangat Puas",
+    color: "text-[#edd58c]",
+    activeCls:
+      "border-[#edd58c] bg-gradient-to-b from-[#c69a2f]/40 to-[#917c52]/30 text-[#fff6d6] animate-[spGlow_1.8s_ease-in-out_infinite]",
+    badgeCls:
+      "border-[#edd58c]/70 bg-[#c69a2f]/25 text-[#edd58c] shadow-[0_0_14px_rgba(237,213,140,0.45)]",
+  },
 ] as const;
 
 function MoodFaceIcon({
@@ -197,7 +238,7 @@ export default function SurveyForm({
                   {q.number}. {q.label}
                 </span>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#c69a2f]/40 bg-[#c69a2f]/15 px-2.5 py-0.5 font-semibold ${scale?.color ?? "text-[#edd58c]"}`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${scale?.badgeCls ?? "border-[#c69a2f]/40 bg-[#c69a2f]/15 text-[#edd58c]"}`}
                 >
                   <MoodFaceIcon value={val} className="h-3.5 w-3.5" />
                   <span>{scale?.short ?? ""}</span>
@@ -245,8 +286,13 @@ export default function SurveyForm({
               key={s.value}
               className="flex flex-col items-center rounded-lg border border-white/10 bg-white/[0.03] px-1 py-1.5"
             >
-              <MoodFaceIcon value={s.value} className={`h-5 w-5 ${s.color}`} />
-              <span className="mt-1 text-[10px] font-bold text-[#edd58c]">
+              <MoodFaceIcon
+                value={s.value}
+                className={`h-5 w-5 ${s.color} ${
+                  s.value === 5 ? "drop-shadow-[0_0_8px_rgba(237,213,140,0.85)] animate-pulse" : ""
+                }`}
+              />
+              <span className={`mt-1 text-[10px] font-bold ${s.color}`}>
                 {s.short}
               </span>
               <p className="hidden sm:block text-[9px] text-white/65 leading-tight mt-0.5">
@@ -282,15 +328,19 @@ export default function SurveyForm({
                       aria-label={`${q.label}: ${s.label}`}
                       className={`flex flex-col items-center justify-center rounded-xl border py-2.5 px-1 transition cursor-pointer ${
                         active
-                          ? "border-[#edd58c] bg-gradient-to-b from-[#c69a2f]/35 to-[#917c52]/25 text-[#fff6d6] shadow-[0_0_16px_rgba(198,154,47,0.3)]"
+                          ? s.activeCls
                           : "border-white/15 bg-black/40 text-white/65 hover:border-[#c69a2f]/50 hover:text-[#edd58c]"
                       }`}
                     >
                       <MoodFaceIcon
                         value={s.value}
-                        className={`h-6 w-6 sm:h-7 sm:w-7 ${active ? s.color : ""}`}
+                        className={`h-6 w-6 sm:h-7 sm:w-7 ${active ? s.color : ""} ${
+                          active && s.value === 5
+                            ? "drop-shadow-[0_0_10px_rgba(237,213,140,0.9)]"
+                            : ""
+                        }`}
                       />
-                      <span className="mt-1 text-[9px] sm:text-[10px] font-bold tracking-wider opacity-85">
+                      <span className="mt-1 text-[9px] sm:text-[10px] font-bold tracking-wider opacity-90">
                         {s.short}
                       </span>
                     </button>
@@ -364,6 +414,17 @@ export default function SurveyForm({
         <Send className="h-4 w-4" />
         <span>{saving ? "Mengirim Survey..." : "Kirim Survey Kepuasan"}</span>
       </button>
+
+      <style jsx>{`
+        @keyframes spGlow {
+          0%, 100% {
+            box-shadow: 0 0 12px rgba(237, 213, 140, 0.35), 0 0 24px rgba(198, 154, 47, 0.2);
+          }
+          50% {
+            box-shadow: 0 0 22px rgba(237, 213, 140, 0.75), 0 0 38px rgba(198, 154, 47, 0.45);
+          }
+        }
+      `}</style>
     </form>
   );
 }
