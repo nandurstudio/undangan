@@ -35,13 +35,24 @@ export const metadata: Metadata = {
     title: "Survey Kepuasan KN GREAT 2026",
     description:
       "Masukan Bapak/Ibu membantu kami menghadirkan acara yang lebih berkesan.",
+    url: "/survey",
     type: "website",
+    images: [
+      {
+        url: "/media/survey-og.jpg",
+        width: 1200,
+        height: 630,
+        type: "image/jpeg",
+        alt: "Survey Kepuasan KN GREAT 2026 — Kalbe Nutritionals",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Survey Kepuasan KN GREAT 2026",
     description:
       "Masukan Bapak/Ibu membantu kami menghadirkan acara yang lebih berkesan.",
+    images: ["/media/survey-og.jpg"],
   },
 };
 
