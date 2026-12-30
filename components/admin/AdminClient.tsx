@@ -49,6 +49,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AdminAccessPanel from "@/components/admin/AdminAccessPanel";
+import AdminSurveyPanel from "@/components/admin/AdminSurveyPanel";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 import GuestDetailModal from "@/components/admin/GuestDetailModal";
 import GuestFormModal from "@/components/admin/GuestFormModal";
@@ -191,7 +192,7 @@ export default function AdminClient({
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [tab, setTab] = useState<"guests" | "settings" | "access">("guests");
+  const [tab, setTab] = useState<"guests" | "survey" | "settings" | "access">("guests");
   const [scanUnlockConfirmOpen, setScanUnlockConfirmOpen] = useState(false);
   const [scanUnlocking, setScanUnlocking] = useState(false);
   const [scannerPinDisplay, setScannerPinDisplay] = useState(initialEvent?.scannerPin ?? "");
@@ -915,6 +916,18 @@ export default function AdminClient({
                 <Users className="h-3.5 w-3.5" />
                 Peserta ({summary.total})
               </button>
+              <button
+                type="button"
+                onClick={() => setTab("survey")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  tab === "survey"
+                    ? "bg-amber-300 text-zinc-950"
+                    : "border border-white/15 bg-white/5 text-white/70 hover:text-white"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Survey
+              </button>
               {isSuperAdmin && (
                 <>
                   <button
@@ -984,6 +997,15 @@ export default function AdminClient({
             >
               <Sparkles className="h-3 w-3 text-amber-300" />
               Preview Undangan
+            </a>
+            <a
+              href="/s/preview"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-white/75 hover:border-amber-300/40 hover:text-amber-200"
+            >
+              <Sparkles className="h-3 w-3 text-emerald-300" />
+              Preview Survey
             </a>
             <a
               href="/scan"
@@ -2066,6 +2088,8 @@ export default function AdminClient({
               </button>
             </div>
           </form>
+        ) : tab === "survey" ? (
+          <AdminSurveyPanel />
         ) : null}
       </div>
 

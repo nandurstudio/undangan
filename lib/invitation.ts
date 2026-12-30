@@ -1,3 +1,4 @@
+import { decryptField, decryptGuestFields } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 
 export async function getInvitationByToken(token: string) {
@@ -37,11 +38,12 @@ export async function getInvitationByToken(token: string) {
       event: activeEvent,
       session: null,
       rsvp: null,
+      surveyResponse: null,
       checkIns: [],
     };
   }
 
-  return prisma.guest.findUnique({
+  const guest = await prisma.guest.findUnique({
     where: { token },
     include: {
       event: {
@@ -51,13 +53,17 @@ export async function getInvitationByToken(token: string) {
       },
       session: true,
       rsvp: true,
+      surveyResponse: true,
       checkIns: { orderBy: { checkedInAt: "desc" } },
     },
   });
+
+  if (!guest) return null;
+  return decryptGuestFields(guest);
 }
 
 export async function getGuestbook(eventId: string) {
-  return prisma.rsvp.findMany({
+  const rows = await prisma.rsvp.findMany({
     where: {
       guest: { eventId },
       wish: { not: null },
@@ -70,6 +76,14 @@ export async function getGuestbook(eventId: string) {
       },
     },
   });
+
+  return rows.map((row) => ({
+    ...row,
+    guest: {
+      name: decryptField(row.guest.name) ?? "",
+      department: decryptField(row.guest.department),
+    },
+  }));
 }
 
 export async function getLiveStats(eventId: string) {
