@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 export const alt = "Survey Kepuasan KN GREAT 2026";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -16,11 +17,16 @@ const MOODS = [
 ];
 
 export default async function PublicSurveyOgImage() {
-  const activeEvent = await prisma.event.findFirst({
-    where: { isActive: true },
-    orderBy: { createdAt: "desc" },
-    select: { title: true, hostNames: true },
-  });
+  let activeEvent: { title: string; hostNames: string | null } | null = null;
+  try {
+    activeEvent = await prisma.event.findFirst({
+      where: { isActive: true },
+      orderBy: { createdAt: "desc" },
+      select: { title: true, hostNames: true },
+    });
+  } catch {
+    activeEvent = null;
+  }
 
   const hostNames = activeEvent?.hostNames ?? "KALBE NUTRITIONALS";
   const eventTitle = activeEvent?.title ?? "KN GREAT 2026";
